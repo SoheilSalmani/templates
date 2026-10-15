@@ -1,5 +1,5 @@
 [template]
-name = "terraform-tencentcloud"
+name = "terraform-datalake"
 weft-version = "0.1"
 description = "Terraform for Tencent Cloud, made to be mounted by another template: a private, encrypted, versioned COS bucket, and optionally a DLC Spark engine that creates Iceberg tables in it. It holds only the Terraform configuration and the script DLC needs, so it mounts at the root next to base or under a directory such as infrastructure/; the template that mounts it adds the ignores, the Terraform pin, the README and the terraform init hook."
 

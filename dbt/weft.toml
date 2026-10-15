@@ -64,7 +64,7 @@ when = "use_tencentcloud"
 id = "use_infrastructure"
 kind = "bool"
 prompt = "Keep the bucket's Terraform in this repository, under infrastructure/?"
-description = "Mounts the terraform-tencentcloud template under infrastructure/, which creates the bucket named by cos_bucket in cos_region, and adds Terraform pinned by mise, its ignores, a README section, and terraform init at setup and in each Paseo worktree. Leave it off when the bucket is created elsewhere. Asked with Tencent Cloud."
+description = "Mounts the terraform-datalake template under infrastructure/, which creates the bucket named by cos_bucket in cos_region, and adds Terraform pinned by mise, its ignores, a README section, and terraform init at setup and in each Paseo worktree. Leave it off when the bucket is created elsewhere. Asked with Tencent Cloud."
 default = "False"
 when = "use_tencentcloud"
 
@@ -83,7 +83,7 @@ default = "['dbt']"
 # it, and weft update fails on a patch that depends on one.
 [[include]]
 name = "infrastructure"
-template = "../terraform-tencentcloud"
+template = "../terraform-datalake"
 path = "infrastructure"
 
 [include.bind]

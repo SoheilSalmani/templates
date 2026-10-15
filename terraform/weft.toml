@@ -1,7 +1,7 @@
 [template]
 name = "terraform"
 weft-version = "0.1"
-description = "A Terraform repository for Tencent Cloud: the terraform-tencentcloud template mounted at the root (a COS bucket, and optionally a DLC engine with Iceberg tables), Terraform pinned by mise, its ignores, a README with the credentials and the init, plan and apply recipe on local state, and terraform init at setup and in each Paseo worktree. On base: the house editor, git, mise, Paseo, agent-instruction, skill and MCP configuration."
+description = "A Terraform repository for Tencent Cloud: the terraform-datalake template mounted at the root (a COS bucket, and optionally a DLC engine with Iceberg tables), Terraform pinned by mise, its ignores, a README with the credentials and the init, plan and apply recipe on local state, and terraform init at setup and in each Paseo worktree. On base: the house editor, git, mise, Paseo, agent-instruction, skill and MCP configuration."
 extends = "../base"
 
 [[question]]
@@ -46,7 +46,7 @@ choices = []
 # files and scripts/; this template's patches add the root files' lines.
 [[include]]
 name = "infrastructure"
-template = "../terraform-tencentcloud"
+template = "../terraform-datalake"
 path = ""
 
 [include.bind]

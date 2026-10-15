@@ -12,7 +12,7 @@ SKILLS_RECORD_ANSWER="project_name=Skills Recording"
 
 # Every template directory except base: a directory holding weft.toml. Most
 # extend base; a template that other templates mount, such as
-# terraform-tencentcloud, extends nothing.
+# terraform-datalake, extends nothing.
 templates() {
   for t in "$ROOT"/*/weft.toml; do
     d="$(dirname "$t")"
@@ -32,7 +32,7 @@ standalone() {
 # the manifest and still says ok.
 template_answers() {
   case "$(basename "$1")" in
-    terraform | terraform-tencentcloud) printf '%s\n' "--answer bucket_name=demo-data-lake-1250000000" ;;
+    terraform | terraform-datalake) printf '%s\n' "--answer bucket_name=demo-data-lake-1250000000" ;;
   esac
 }
 
@@ -55,7 +55,7 @@ check_combinations() {
 # per line. They add to base's, or replace them for a standalone template.
 own_combinations() {
   case "$(basename "$1")" in
-    terraform-tencentcloud)
+    terraform-datalake)
       printf '%s\n' \
         "" \
         "--answer use_dlc=true" \
