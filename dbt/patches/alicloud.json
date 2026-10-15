@@ -1,0 +1,463 @@
+{
+  "title": "MaxCompute on Alibaba Cloud OSS",
+  "description": "Adds a profiles.yml for dbt-maxcompute, with the project and the region's endpoint written in and the credentials read through the default chain from ALIBABA_CLOUD_ACCESS_KEY_ID and ALIBABA_CLOUD_ACCESS_KEY_SECRET, and dbt-external-tables with MaxCompute macros that read the bucket's files through OSS external tables, rooted at the bucket's internal endpoint in dbt_project.yml; the RAM role's ARN, which carries the account ID, stays an environment variable. dbt 2.0 has no MaxCompute adapter, so the dependencies become dbt-core and dbt-maxcompute 1.11, dbt_utils goes, since it does not support MaxCompute, and so does +static_analysis, which only dbt 2.0 reads; base's README gains the setup, reading the bucket and things to know.",
+  "depends_on": [
+    "dbt"
+  ],
+  "when": "use_alicloud",
+  "ops": [
+    {
+      "op": "modify_file",
+      "path": ".gitignore",
+      "hunks": [
+        {
+          "context_before": [
+            "dbt_packages/",
+            ""
+          ],
+          "removed": [],
+          "added": [
+            "# Anonymous user id, written next to profiles.yml (dbt)",
+            ".user.yml",
+            ""
+          ],
+          "context_after": [
+            "# Thumbnail cache (File Explorer)",
+            "Thumbs.db"
+          ]
+        }
+      ]
+    },
+    {
+      "op": "modify_file",
+      "path": "README.md",
+      "hunks": [
+        {
+          "context_before": [],
+          "removed": [],
+          "added": [
+            "",
+            "## Alibaba Cloud",
+            "",
+            [
+              "Models run on MaxCompute through [dbt-maxcompute](https://github.com/aliyun/dbt-maxcompute), in the project `",
+              {
+                "answer": "maxcompute_project"
+              },
+              "` (`",
+              {
+                "answer": "oss_region"
+              },
+              "`), and read the files in the OSS bucket `",
+              {
+                "answer": "oss_bucket"
+              },
+              "` through MaxCompute external tables. dbt 2.0 has no MaxCompute adapter, so the project runs dbt Core 1.11, the line dbt-maxcompute follows."
+            ],
+            "",
+            "The bucket, the MaxCompute project and the RAM role that lets MaxCompute read the bucket are created with Terraform. Before the first run:",
+            "",
+            [
+              "1. Activate MaxCompute (pay-as-you-go) in `",
+              {
+                "answer": "oss_region"
+              },
+              "` from the Alibaba Cloud console, which Terraform cannot do, then apply the Terraform."
+            ],
+            "2. Put your credentials and the RAM role's ARN in `mise.local.toml`, which git ignores:",
+            "",
+            "   ```toml",
+            "   [env]",
+            "   ALIBABA_CLOUD_ACCESS_KEY_ID = \"...\"",
+            "   ALIBABA_CLOUD_ACCESS_KEY_SECRET = \"...\"",
+            "   MAXCOMPUTE_OSS_ROLE_ARN = \"...\"",
+            "   ```",
+            "",
+            "   The access key is the pair Terraform uses; add `ALIBABA_CLOUD_SECURITY_TOKEN` for temporary credentials. `MAXCOMPUTE_OSS_ROLE_ARN` is the Terraform output `maxcompute_oss_role_arn`, which carries the account ID, so it stays out of the project's files. The project and the endpoint are in `profiles.yml`, and the bucket in `dbt_project.yml`.",
+            "",
+            "3. Check the connection:",
+            "",
+            "   ```sh",
+            "   mise trust mise.local.toml",
+            "   uv run dbt debug",
+            "   ```",
+            "",
+            "mise loads `mise.local.toml` into shells where it is activated. Elsewhere, such as an agent's shell, prefix commands with `mise exec --`, as in `mise exec -- uv run dbt debug`.",
+            "",
+            "Models go to the `default` schema of the project; set `DBT_SCHEMA` to use another one.",
+            "",
+            "## Read files from the bucket",
+            "",
+            "Declare the files as a source table with an `external` block, for example in `models/lake.yml`:",
+            "",
+            "```yaml",
+            "sources:",
+            "  - name: lake",
+            "    schema: lake",
+            "    tables:",
+            "      - name: events",
+            "        external:",
+            "          location: events/",
+            "          file_format: parquet",
+            "          partitions:",
+            "            - name: dt",
+            "              data_type: string",
+            "        columns:",
+            "          - name: event_id",
+            "            data_type: bigint",
+            "          - name: payload",
+            "            data_type: string",
+            "```",
+            "",
+            "Then create its external table, and select from it in models with `{{ source('lake', 'events') }}`:",
+            "",
+            "```sh",
+            "uv run dbt run-operation stage_external_sources",
+            "```",
+            "",
+            "This is [dbt-external-tables](https://github.com/dbt-labs/dbt-external-tables), which knows nothing about MaxCompute itself; `macros/external_tables.sql` adds MaxCompute to it. It creates the schema if needed, and each external table that does not exist yet. A partitioned table also gets its partitions loaded, on every run, so that new partition directories show up.",
+            "",
+            "The `external` block takes:",
+            "",
+            "| Key | Meaning |",
+            "| --- | --- |",
+            "| `location` | The directory, relative to the bucket root in the `oss_location` var of `dbt_project.yml`, or a full `oss://` URI. Files in subdirectories are read too. |",
+            "| `file_format` | `parquet`, `orc`, `json` or `csv`. Any other `STORED AS` format needs `row_format` as well. |",
+            "| `row_format` | What follows `ROW FORMAT`, such as `serde 'org.apache.hive.hcatalog.data.JsonSerDe'`, to replace the serde of `file_format`. |",
+            "| `partitions` | Partition columns, as names (typed `string`) or `name` and `data_type` pairs. The directories must be named `<column>=<value>`, such as `events/dt=20261014/`. |",
+            "| `serde_properties` | Extra `WITH SERDEPROPERTIES` entries, such as `separatorChar` for CSV. |",
+            "| `table_properties` | `TBLPROPERTIES` entries, such as `skip.header.line.count: \"1\"` for CSV with a header. |",
+            "",
+            "Every column needs its MaxCompute `data_type`, matching the files; for CSV, list the columns in file order. Partition columns are declared in `partitions`; listing them under `columns` too, for descriptions or tests, is fine.",
+            "",
+            "To recreate the external tables after changing their definition (dropping an external table leaves its files in OSS):",
+            "",
+            "```sh",
+            "uv run dbt run-operation stage_external_sources --vars \"ext_full_refresh: true\"",
+            "```",
+            "",
+            "Add `--args \"select: lake.events\"` (or `select: lake` for a whole source) to stage only some sources.",
+            "",
+            "## Things to know",
+            "",
+            [
+              "- MaxCompute only reads buckets in its own region, and is not offered in every region, `cn-guangzhou` among them; the bucket and the project share `",
+              {
+                "answer": "oss_region"
+              },
+              "`."
+            ],
+            "- dbt-maxcompute needs a project with schemas (`project.schema.table`): in Terraform, `three_tier_model = true` on `alicloud_maxcompute_project`.",
+            "- The account that created the project can use it. Anyone else needs a MaxCompute role in the project, such as `admin`, from the MaxCompute console or with `alicloud_max_compute_role_user_attachment`.",
+            "- `dbt debug` failing after about 30 seconds with `Client.get_credentials() missing 1 required positional argument: 'config'` means it found no credentials: the environment variables are not set in that shell.",
+            "- The upstream dbt-utils and the packages built on it do not support MaxCompute, so `packages.yml` holds dbt-external-tables alone; the dbt-maxcompute README lists MaxCompute editions of the common ones."
+          ],
+          "context_after": []
+        }
+      ]
+    },
+    {
+      "op": "modify_file",
+      "path": "dbt_project.yml",
+      "hunks": [
+        {
+          "context_before": [
+            "  - \"dbt_packages\"",
+            ""
+          ],
+          "removed": [],
+          "added": [
+            "# dbt-external-tables has no MaxCompute support of its own: the maxcompute__ macros in",
+            "# macros/external_tables.sql provide it, and this makes the package look there first.",
+            "dispatch:",
+            "  - macro_namespace: dbt_external_tables",
+            [
+              "    search_order: [\"",
+              {
+                "answer": "package_name"
+              },
+              "\", \"dbt_external_tables\"]"
+            ],
+            "",
+            "vars:",
+            "  # The bucket root as MaxCompute addresses it in an external table LOCATION: through the",
+            "  # internal OSS endpoint of its region, the only one MaxCompute reaches. A source's",
+            "  # external.location is relative to it.",
+            [
+              "  oss_location: \"oss://oss-",
+              {
+                "answer": "oss_region"
+              },
+              "-internal.aliyuncs.com/",
+              {
+                "answer": "oss_bucket"
+              },
+              "/\""
+            ],
+            ""
+          ],
+          "context_after": [
+            "seeds:",
+            "  # Builds seeds into '<your_schema_name>_raw'"
+          ]
+        },
+        {
+          "context_before": [
+            "models:",
+            [
+              "  ",
+              {
+                "answer": "package_name"
+              },
+              ":"
+            ]
+          ],
+          "removed": [
+            "    +static_analysis: strict"
+          ],
+          "added": [],
+          "context_after": [
+            "    # Materialize staging models as views, and marts as tables",
+            "    staging:"
+          ]
+        }
+      ]
+    },
+    {
+      "op": "modify_file",
+      "path": "packages.yml",
+      "hunks": [
+        {
+          "context_before": [
+            "packages:"
+          ],
+          "removed": [
+            "  - package: dbt-labs/dbt_utils",
+            "    version: \">=1.3.0\""
+          ],
+          "added": [
+            "  - package: dbt-labs/dbt_external_tables",
+            "    version: 0.12.4"
+          ],
+          "context_after": []
+        }
+      ]
+    },
+    {
+      "op": "modify_file",
+      "path": "pyproject.toml",
+      "hunks": [
+        {
+          "context_before": [
+            "description = \"Add your description here\"",
+            "requires-python = \">=3.13\""
+          ],
+          "removed": [
+            "dependencies = [\"dbt>=2.0.0rc202\"]"
+          ],
+          "added": [
+            "dependencies = [",
+            "    # dbt 2.0 has no MaxCompute adapter, so this runs dbt Core. dbt-maxcompute 1.11.x",
+            "    # follows the dbt Core 1.11 line but does not cap dbt-core itself, so both are",
+            "    # held to 1.11 here.",
+            "    \"dbt-core>=1.11.2,<1.12\",",
+            "    \"dbt-maxcompute>=1.11.2,<1.12\",",
+            "]"
+          ],
+          "context_after": []
+        }
+      ]
+    },
+    {
+      "op": "create_file",
+      "path": "macros/external_tables.sql",
+      "content": [
+        "{#-",
+        "    MaxCompute support for dbt-external-tables, which ships none. dbt_project.yml makes the",
+        "    package dispatch here first, so `dbt run-operation stage_external_sources` turns every",
+        "    source table with an `external` block into an OSS external table. README.md describes",
+        "    the block.",
+        "-#}",
+        "",
+        "{% macro maxcompute__get_external_build_plan(source_node) %}",
+        "    {#- adapter.get_relation fails on a schema that does not exist yet, so list instead. -#}",
+        "    {%- set existing = namespace(found=false) -%}",
+        "    {%- for relation in adapter.get_relations_by_pattern(",
+        "        schema_pattern=source_node.schema,",
+        "        table_pattern=source_node.identifier,",
+        "        exclude='',",
+        "        database=source_node.database",
+        "    ) -%}",
+        "        {%- if relation.schema | lower == source_node.schema | lower",
+        "            and relation.identifier | lower == source_node.identifier | lower -%}",
+        "            {%- set existing.found = true -%}",
+        "        {%- endif -%}",
+        "    {%- endfor -%}",
+        "",
+        "    {%- set build_plan = [] -%}",
+        "    {%- if not existing.found and not adapter.check_schema_exists(source_node.database, source_node.schema) -%}",
+        "        {%- do build_plan.append(dbt_external_tables.create_external_schema(source_node)) -%}",
+        "    {%- endif -%}",
+        "    {%- if not existing.found or var('ext_full_refresh', false) -%}",
+        "        {%- do build_plan.append(dbt_external_tables.dropif(source_node)) -%}",
+        "        {%- do build_plan.append(dbt_external_tables.create_external_table(source_node)) -%}",
+        "    {%- endif -%}",
+        "    {#- New partition directories only become visible once registered, so this runs every time. -#}",
+        "    {%- if source_node.external.partitions -%}",
+        "        {%- do build_plan.append(dbt_external_tables.recover_partitions(source_node)) -%}",
+        "    {%- endif -%}",
+        "    {%- do return(build_plan) -%}",
+        "{% endmacro %}",
+        "",
+        "{% macro maxcompute__create_external_schema(source_node) %}",
+        "    {%- set ddl -%}",
+        "        create schema {{ source_node.database }}.{{ source_node.schema }}",
+        "    {%- endset -%}",
+        "    {{ return(ddl) }}",
+        "{% endmacro %}",
+        "",
+        "{% macro maxcompute__dropif(node) %}",
+        "    {#- Dropping an external table leaves its files in OSS. -#}",
+        "    {%- set ddl -%}",
+        "        drop table if exists {{ source(node.source_name, node.name) }}",
+        "    {%- endset -%}",
+        "    {{ return(ddl) }}",
+        "{% endmacro %}",
+        "",
+        "{% macro maxcompute__recover_partitions(source_node) %}",
+        "    {%- set ddl -%}",
+        "        msck repair table {{ source(source_node.source_name, source_node.name) }} add partitions",
+        "    {%- endset -%}",
+        "    {{ return(ddl) }}",
+        "{% endmacro %}",
+        "",
+        "{% macro maxcompute__create_external_table(source_node) %}",
+        "    {%- set external = source_node.external -%}",
+        "    {%- set label = source_node.source_name ~ '.' ~ source_node.name -%}",
+        "",
+        "    {%- if not external.location -%}",
+        "        {{ exceptions.raise_compiler_error(\"External source \" ~ label ~ \" needs external.location.\") }}",
+        "    {%- endif -%}",
+        "    {%- set location = external.location -%}",
+        "    {%- if not location.startswith('oss://') -%}",
+        "        {%- set location = var('oss_location').rstrip('/') ~ '/' ~ location.lstrip('/') -%}",
+        "    {%- endif -%}",
+        "",
+        "    {#- The serde and storage clause of each format MaxCompute documents for OSS external tables. -#}",
+        "    {%- set formats = {",
+        "        'parquet': [\"serde 'org.apache.hadoop.hive.ql.io.parquet.serde.ParquetHiveSerDe'\", 'parquet'],",
+        "        'orc': [\"serde 'org.apache.hadoop.hive.ql.io.orc.OrcSerde'\", 'orc'],",
+        "        'json': [\"serde 'org.apache.hive.hcatalog.data.JsonSerDe'\", 'textfile'],",
+        "        'csv': [\"serde 'org.apache.hadoop.hive.serde2.OpenCSVSerde'\", 'textfile'],",
+        "    } -%}",
+        "    {%- set file_format = (external.file_format or '') | lower -%}",
+        "    {%- set row_format, stored_as = formats.get(file_format, [none, file_format]) -%}",
+        "    {%- set row_format = external.row_format or row_format -%}",
+        "    {%- if not row_format or not stored_as -%}",
+        "        {{ exceptions.raise_compiler_error(",
+        "            \"External source \" ~ label ~ \" needs external.file_format set to parquet, orc, json or csv,\"",
+        "            ~ \" or to another STORED AS format together with external.row_format.\"",
+        "        ) }}",
+        "    {%- endif -%}",
+        "",
+        "    {%- set partitions = [] -%}",
+        "    {%- for partition in external.partitions or [] -%}",
+        "        {%- if partition is mapping -%}",
+        "            {%- do partitions.append({'name': partition.name, 'data_type': partition.data_type or 'string'}) -%}",
+        "        {%- else -%}",
+        "            {%- do partitions.append({'name': partition, 'data_type': 'string'}) -%}",
+        "        {%- endif -%}",
+        "    {%- endfor -%}",
+        "    {%- set partition_names = partitions | map(attribute='name') | map('lower') | list -%}",
+        "",
+        "    {#- MaxCompute declares partition columns only in PARTITIONED BY, never in the column list. -#}",
+        "    {%- set columns = [] -%}",
+        "    {%- for column in source_node.columns.values() if column.name | lower not in partition_names -%}",
+        "        {%- if not column.data_type -%}",
+        "            {{ exceptions.raise_compiler_error(\"Column \" ~ column.name ~ \" of external source \" ~ label ~ \" needs a data_type.\") }}",
+        "        {%- endif -%}",
+        "        {%- do columns.append(column) -%}",
+        "    {%- endfor -%}",
+        "    {%- if not columns -%}",
+        "        {{ exceptions.raise_compiler_error(\"External source \" ~ label ~ \" needs its columns, with their data_type.\") }}",
+        "    {%- endif -%}",
+        "",
+        "    {%- set serde_properties = {'odps.properties.rolearn': env_var('MAXCOMPUTE_OSS_ROLE_ARN')} -%}",
+        "    {%- do serde_properties.update(external.serde_properties or {}) -%}",
+        "    {%- set table_properties = external.table_properties or {} -%}",
+        "",
+        "create external table {{ source(source_node.source_name, source_node.name) }} (",
+        "    {%- for column in columns %}",
+        "    {{ adapter.quote(column.name) }} {{ column.data_type }}{{ ',' if not loop.last }}",
+        "    {%- endfor %}",
+        ")",
+        "{%- if partitions %}",
+        "partitioned by (",
+        "    {%- for partition in partitions %}",
+        "    {{ adapter.quote(partition.name) }} {{ partition.data_type }}{{ ',' if not loop.last }}",
+        "    {%- endfor %}",
+        ")",
+        "{%- endif %}",
+        "row format {{ row_format }}",
+        "with serdeproperties (",
+        "    {%- for key, value in serde_properties.items() %}",
+        "    {{ external_table_string(key) }} = {{ external_table_string(value) }}{{ ',' if not loop.last }}",
+        "    {%- endfor %}",
+        ")",
+        "stored as {{ stored_as }}",
+        "location {{ external_table_string(location.rstrip('/') ~ '/') }}",
+        "{%- if table_properties %}",
+        "tblproperties (",
+        "    {%- for key, value in table_properties.items() %}",
+        "    {{ external_table_string(key) }} = {{ external_table_string(value) }}{{ ',' if not loop.last }}",
+        "    {%- endfor %}",
+        ")",
+        "{%- endif %}",
+        "{% endmacro %}",
+        "",
+        "{% macro external_table_string(value) -%}",
+        "    {#- Backslash escapes in MaxCompute string literals, so a value such as the regex .*\\.json reaches MaxCompute unchanged. -#}",
+        "    '{{ value | string | replace('\\\\', '\\\\\\\\') | replace(\"'\", \"\\\\'\") }}'",
+        "{%- endmacro %}"
+      ],
+      "mode": 420
+    },
+    {
+      "op": "create_file",
+      "path": "profiles.yml",
+      "content": [
+        "# The credentials come from the environment (see README.md), so this file holds no secrets.",
+        "# auth_type chain reads the same ALIBABA_CLOUD_ACCESS_KEY_ID / ALIBABA_CLOUD_ACCESS_KEY_SECRET",
+        "# (and ALIBABA_CLOUD_SECURITY_TOKEN for temporary credentials) as Terraform, falling back",
+        "# to ~/.alibabacloud/credentials.ini.",
+        [
+          {
+            "answer": "profile_name"
+          },
+          ":"
+        ],
+        "  target: dev",
+        "  outputs:",
+        "    dev:",
+        "      type: maxcompute",
+        [
+          "      project: ",
+          {
+            "answer": "maxcompute_project"
+          }
+        ],
+        [
+          "      endpoint: https://service.",
+          {
+            "answer": "oss_region"
+          },
+          ".maxcompute.aliyun.com/api"
+        ],
+        "      schema: \"{{ env_var('DBT_SCHEMA', 'default') }}\"",
+        "      auth_type: chain",
+        "      threads: 4"
+      ],
+      "mode": 420
+    }
+  ]
+}

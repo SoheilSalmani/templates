@@ -73,7 +73,8 @@ own_combinations() {
       printf '%s\n' \
         "--answer stack_skills=dbt,lightdash" \
         "--answer use_tencentcloud=true" \
-        "--answer use_tencentcloud=true --answer use_infrastructure=true --answer infrastructure.use_dlc=true"
+        "--answer use_tencentcloud=true --answer use_infrastructure=true --answer infrastructure.use_dlc=true" \
+        "--answer use_alicloud=true"
       ;;
   esac
 }

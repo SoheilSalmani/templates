@@ -1,7 +1,7 @@
 [template]
 name = "dbt"
 weft-version = "0.1"
-description = "A dbt project on uv-managed Python 3.13 with dbt_utils and SQLFluff rules for dbt lint, the house Agent Skills including the dbt ones, an opinionated mise toolchain (Node 24, uv), and optionally Lightdash: its CLI pinned by mise, its MCP server and its Agent Skills. Without Lightdash it can instead run the models on DuckDB against a Tencent Cloud COS bucket, and own that bucket's Terraform under infrastructure/."
+description = "A dbt project on uv-managed Python 3.13 with dbt_utils and SQLFluff rules for dbt lint, the house Agent Skills including the dbt ones, an opinionated mise toolchain (Node 24, uv), and optionally Lightdash: its CLI pinned by mise, its MCP server and its Agent Skills. Without Lightdash it can instead run the models on DuckDB against a Tencent Cloud COS bucket, and own that bucket's Terraform under infrastructure/, or on MaxCompute against an Alibaba Cloud OSS bucket, on dbt Core 1.11 with dbt-external-tables in place of dbt_utils."
 extends = "../base"
 
 [[question]]
@@ -61,6 +61,41 @@ default = "'ap-guangzhou'"
 when = "use_tencentcloud"
 
 [[question]]
+id = "use_alicloud"
+kind = "bool"
+prompt = "Run the models on MaxCompute against an Alibaba Cloud OSS bucket?"
+description = "Adds a profiles.yml for dbt-maxcompute, with the credentials from ALIBABA_CLOUD_ACCESS_KEY_ID and ALIBABA_CLOUD_ACCESS_KEY_SECRET through the default credential chain, and dbt-external-tables with MaxCompute macros that read the bucket's files through OSS external tables. dbt 2.0 has no MaxCompute adapter, so the project runs dbt Core 1.11 and drops dbt_utils, which does not support MaxCompute, and +static_analysis, which only dbt 2.0 reads; README sections cover the setup and reading the bucket. Lightdash cannot connect to MaxCompute, so this is asked only without Lightdash or Tencent Cloud."
+default = "False"
+when = "not use_lightdash and not use_tencentcloud"
+
+[[question]]
+id = "oss_bucket"
+kind = "string"
+prompt = "OSS bucket name"
+description = "The bucket whose files the models read through MaxCompute external tables. dbt_project.yml builds the external tables' OSS location from it, the README's examples name it, and, when the project owns its infrastructure, the Terraform under infrastructure/ creates it. Asked with Alibaba Cloud."
+example = "demo-data-lake"
+default = "''"
+when = "use_alicloud"
+
+[[question]]
+id = "oss_region"
+kind = "string"
+prompt = "Alibaba Cloud region"
+description = "Region of the bucket and the MaxCompute project, such as cn-shenzhen: MaxCompute only reads buckets in its own region, and is not offered in cn-guangzhou. profiles.yml builds the MaxCompute endpoint from it and dbt_project.yml the bucket's internal OSS endpoint. Asked with Alibaba Cloud."
+example = "cn-shenzhen"
+default = "'cn-shenzhen'"
+when = "use_alicloud"
+
+[[question]]
+id = "maxcompute_project"
+kind = "string"
+prompt = "MaxCompute project"
+description = "The MaxCompute project the models build into, the project of profiles.yml: 3 to 28 letters, digits and underscores, starting with a letter. Defaults to the bucket name with underscores for hyphens, cut to 28 characters. Asked with Alibaba Cloud."
+example = "demo_data_lake"
+default = "oss_bucket.replace('-', '_')[:28]"
+when = "use_alicloud"
+
+[[question]]
 id = "use_infrastructure"
 kind = "bool"
 prompt = "Keep the bucket's Terraform in this repository, under infrastructure/?"
@@ -94,3 +129,7 @@ region = "cos_region"
 [[preset]]
 name = "with-tencentcloud"
 file = "presets/with-tencentcloud.toml"
+
+[[preset]]
+name = "with-alicloud"
+file = "presets/with-alicloud.toml"
