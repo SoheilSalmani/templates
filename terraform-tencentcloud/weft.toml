@@ -1,0 +1,46 @@
+[template]
+name = "terraform-tencentcloud"
+weft-version = "0.1"
+description = "Terraform for Tencent Cloud, made to be mounted by another template: a private, encrypted, versioned COS bucket, and optionally a DLC Spark engine that creates Iceberg tables in it. It holds only the Terraform configuration and the script DLC needs, so it mounts at the root next to base or under a directory such as infrastructure/; the template that mounts it adds the ignores, the Terraform pin, the README and the terraform init hook."
+
+[[question]]
+id = "use_tencentcloud"
+kind = "bool"
+prompt = "Provision Tencent Cloud infrastructure with Terraform?"
+description = "Gates every patch of this template. A template that mounts it binds this to its own toggle, so the mount renders nothing while that toggle is off, and weft update adds or removes it when the toggle changes."
+default = "True"
+
+[[question]]
+id = "bucket_name"
+kind = "string"
+prompt = "COS bucket name"
+description = "The full bucket name, ending in the account's APPID (<name>-<appid>), as the COS API and S3 clients use it. Becomes the default of the bucket_name variable; a precondition checks the suffix against the account the credentials belong to."
+example = "demo-data-lake-1250000000"
+default = "''"
+when = "use_tencentcloud"
+
+[[question]]
+id = "region"
+kind = "string"
+prompt = "Tencent Cloud region"
+description = "Region of the bucket and every other resource, such as ap-guangzhou, ap-shanghai or ap-beijing; a bucket cannot change region once created. Becomes the default of the region variable."
+example = "ap-guangzhou"
+default = "'ap-guangzhou'"
+when = "use_tencentcloud"
+
+[[question]]
+id = "use_dlc"
+kind = "bool"
+prompt = "Create Iceberg tables with a DLC engine?"
+description = "Adds a pay-as-you-go DLC Spark SQL engine, billed only while it runs, and the DLC database and Iceberg tables it creates in the bucket. Terraform runs their DDL through scripts/dlc_sql.py, which needs python3 on the PATH."
+default = "False"
+when = "use_tencentcloud"
+
+[[question]]
+id = "dlc_database"
+kind = "string"
+prompt = "DLC database"
+description = "The DLC catalog database (the Glue database equivalent) holding the Iceberg tables, in lowercase letters, digits and underscores, starting with a letter; defaults to the bucket name without its APPID. Becomes the default of the dlc_database variable."
+example = "demo_data_lake"
+default = "'_'.join(bucket_name.split('-')[:-1])"
+when = "use_dlc"
