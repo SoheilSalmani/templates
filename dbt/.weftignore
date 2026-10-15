@@ -48,5 +48,9 @@ __pycache__/
 *.tfplan
 tfplan
 
+# Lock file of the Iceberg table script under infrastructure/, which the
+# uv-lock hook writes (uv)
+iceberg_table.py.lock
+
 # Lockfile (uv)
 uv.lock

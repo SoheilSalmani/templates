@@ -1,8 +1,8 @@
 {
   "title": "Terraform in infrastructure/",
-  "description": "Adds what the Terraform mounted under infrastructure/ needs at the root: the Terraform ignores, unanchored so they reach into the mount, among the other tools' blocks in .gitignore, two-space indentation for Terraform files in .editorconfig, and a README section with the init, plan and apply recipe on local state, which keeps plan and apply to the main checkout. Its terraform-init hook runs before base's git-commit so the provider lock file is in the first commit.",
+  "description": "Adds what the Terraform mounted under infrastructure/ needs at the root, whichever cloud it is for: the Terraform ignores, unanchored so they reach into the mount, among the other tools' blocks in .gitignore, and two-space indentation for Terraform files in .editorconfig. Its terraform-init hook runs before base's git-commit so the provider lock file is in the first commit; each cloud's patch adds its README section.",
   "depends_on": [
-    "tencentcloud",
+    "dbt",
     "editorconfig"
   ],
   "when": "use_infrastructure",
@@ -72,40 +72,6 @@
             "# Swap files (Vim)",
             "*.swp"
           ]
-        }
-      ]
-    },
-    {
-      "op": "modify_file",
-      "path": "README.md",
-      "hunks": [
-        {
-          "context_before": [
-            [
-              "  {{ config(materialized='external', location='s3://",
-              {
-                "answer": "cos_bucket"
-              },
-              "/marts/orders.parquet') }}"
-            ],
-            "  ```"
-          ],
-          "removed": [],
-          "added": [
-            "",
-            "## Infrastructure",
-            "",
-            "`infrastructure/` holds the Terraform that creates the bucket, under the same name and region. It reads the same `TENCENTCLOUD_SECRET_ID` and `TENCENTCLOUD_SECRET_KEY`:",
-            "",
-            "```sh",
-            "terraform -chdir=infrastructure init",
-            "terraform -chdir=infrastructure plan",
-            "terraform -chdir=infrastructure apply",
-            "```",
-            "",
-            "The state is local: `infrastructure/terraform.tfstate` stays in this checkout and out of git, because it can hold secrets. Run `plan` and `apply` in the main checkout only. A git worktree starts without state, so a plan there would create everything again; use worktrees to edit and run `terraform -chdir=infrastructure validate`."
-          ],
-          "context_after": []
         }
       ]
     }

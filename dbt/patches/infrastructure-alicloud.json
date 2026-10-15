@@ -1,0 +1,63 @@
+{
+  "title": "Alibaba Cloud infrastructure guide",
+  "description": "Adds the README section on the Alibaba Cloud Terraform under infrastructure/: the same credentials, activating MaxCompute before the first apply, the output that fills MAXCOMPUTE_OSS_ROLE_ARN, and the init, plan and apply recipe on local state. Its uv-lock hook writes the lock file of the Iceberg table script when the mount has DLF, before base's git-commit, since the script runs with uv run --locked and the child cannot name git-commit.",
+  "depends_on": [
+    "alicloud"
+  ],
+  "when": "use_infrastructure",
+  "ops": [
+    {
+      "op": "modify_file",
+      "path": "README.md",
+      "hunks": [
+        {
+          "context_before": [
+            "- `dbt debug` failing after about 30 seconds with `Client.get_credentials() missing 1 required positional argument: 'config'` means it found no credentials: the environment variables are not set in that shell.",
+            "- The upstream dbt-utils and the packages built on it do not support MaxCompute, so `packages.yml` holds dbt-external-tables alone; the dbt-maxcompute README lists MaxCompute editions of the common ones."
+          ],
+          "removed": [],
+          "added": [
+            "",
+            "## Infrastructure",
+            "",
+            "`infrastructure/` holds the Terraform that creates the bucket, the MaxCompute project and the RAM role, under the same names and in the same region. It reads the same `ALIBABA_CLOUD_ACCESS_KEY_ID` and `ALIBABA_CLOUD_ACCESS_KEY_SECRET`. Activate MaxCompute first, as above, then:",
+            "",
+            "```sh",
+            "terraform -chdir=infrastructure init",
+            "terraform -chdir=infrastructure plan",
+            "terraform -chdir=infrastructure apply",
+            "```",
+            "",
+            "The apply prints the outputs; `MAXCOMPUTE_OSS_ROLE_ARN` takes the role's ARN:",
+            "",
+            "```sh",
+            "terraform -chdir=infrastructure output -raw maxcompute_oss_role_arn",
+            "```",
+            "",
+            "The state is local: `infrastructure/terraform.tfstate` stays in this checkout and out of git, because it can hold secrets. Run `plan` and `apply` in the main checkout only. A git worktree starts without state, so a plan there would create everything again; use worktrees to edit and run `terraform -chdir=infrastructure validate`."
+          ],
+          "context_after": []
+        }
+      ]
+    }
+  ],
+  "hooks": [
+    {
+      "id": "uv-lock",
+      "phase": "post",
+      "effect": "setup",
+      "label": "Lock the Iceberg table script's dependencies",
+      "description": "With DLF on in the mount, runs uv lock --script on infrastructure/modules/dlf-iceberg-table/iceberg_table.py, which writes iceberg_table.py.lock next to it; terraform apply runs the script with uv run --locked, which refuses to run without the lock. It does nothing while the mount has no DLF, runs before base's git-commit so the lock file is in the first commit, and again when the script changes.",
+      "action": "if [ -e infrastructure/modules/dlf-iceberg-table/iceberg_table.py ]; then uv lock --script infrastructure/modules/dlf-iceberg-table/iceberg_table.py; fi",
+      "after": [
+        "mise-install"
+      ],
+      "before": [
+        "git-commit"
+      ],
+      "inputs": [
+        "glob:infrastructure/modules/dlf-iceberg-table/iceberg_table.py"
+      ]
+    }
+  ]
+}

@@ -99,9 +99,9 @@ when = "use_alicloud"
 id = "use_infrastructure"
 kind = "bool"
 prompt = "Keep the bucket's Terraform in this repository, under infrastructure/?"
-description = "Mounts the terraform-datalake template under infrastructure/, which creates the bucket named by cos_bucket in cos_region, and adds Terraform pinned by mise, its ignores, a README section, and terraform init at setup and in each Paseo worktree. Leave it off when the bucket is created elsewhere. Asked with Tencent Cloud."
+description = "Mounts the terraform-datalake template under infrastructure/ for the chosen cloud, which creates the bucket named by cos_bucket in cos_region on Tencent Cloud, or the bucket named by oss_bucket in oss_region and the MaxCompute project on Alibaba Cloud, and adds Terraform pinned by mise, its ignores, a README section, and terraform init at setup and in each Paseo worktree. Leave it off when the bucket is created elsewhere. Asked with Tencent Cloud or Alibaba Cloud."
 default = "False"
-when = "use_tencentcloud"
+when = "use_tencentcloud or use_alicloud"
 
 [refine.project_name]
 description = "Human-facing name; its snake_case slug names the dbt project and the Python package."
@@ -110,21 +110,26 @@ description = "Human-facing name; its snake_case slug names the dbt project and 
 choices = ["dbt", "lightdash"]
 default = "['dbt']"
 
-# The bucket's Terraform, mounted with use_infrastructure: the child's root is
-# gated on the bound use_tencentcloud, so nothing renders under infrastructure/
-# while it is off. The patches that add Terraform's lines to the root files are
-# gated on use_infrastructure themselves rather than depending on the child's
-# nodes: a project scaffolded before this include existed has no instance of
-# it, and weft update fails on a patch that depends on one.
+# The bucket's Terraform, mounted with use_infrastructure: the child's two
+# roots are gated on the bound use_tencentcloud and use_alicloud, so nothing
+# renders under infrastructure/ while it is off, and the cloud the models run on
+# picks the root. On Alibaba Cloud the models need the MaxCompute project, so
+# the mount always creates it. The patches that add Terraform's lines to the
+# root files are gated on use_infrastructure themselves rather than depending
+# on the child's nodes: a project scaffolded before this include existed has no
+# instance of it, and weft update fails on a patch that depends on one.
 [[include]]
 name = "infrastructure"
 template = "../terraform-datalake"
 path = "infrastructure"
 
 [include.bind]
-use_tencentcloud = "use_infrastructure"
-bucket_name = "cos_bucket"
-region = "cos_region"
+use_tencentcloud = "use_infrastructure and use_tencentcloud"
+use_alicloud = "use_infrastructure and use_alicloud"
+bucket_name = "oss_bucket if use_alicloud else cos_bucket"
+region = "oss_region if use_alicloud else cos_region"
+use_maxcompute = "use_alicloud"
+maxcompute_project = "maxcompute_project"
 
 [[preset]]
 name = "with-tencentcloud"
