@@ -1,0 +1,33 @@
+# gitignore-style patterns excluded when weft reads a recording
+# worktree back (weft commit / diff / patch resync). Keeps tool
+# side-products out of patches. `.git/`, `.weft/`, and `.DS_Store`
+# are always ignored.
+
+# Terraform: the provider cache, the lock file terraform init writes, state,
+# saved plans and crash logs
+.terraform/
+.terraform.lock.hcl
+*.tfstate
+*.tfstate.*
+.terraform.tfstate.lock.info
+*.tfplan
+tfplan
+crash.log
+crash.*.log
+
+# Variable files, which may hold an environment's values or secrets
+*.tfvars
+*.tfvars.json
+
+# Python bytecode of scripts/dlc_sql.py and the skill scripts
+__pycache__/
+
+# Skill scripts
+node_modules/
+
+# Claude Code symlink farm (rebuilt by the sync-claude-skills hook)
+.claude/skills/
+
+# Personal, per-machine files
+mise.local.toml
+.env

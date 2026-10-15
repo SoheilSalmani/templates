@@ -1,0 +1,26 @@
+{
+  "title": "Terraform via mise",
+  "description": "Pins Terraform 1.16 in mise.toml so mise install provides the terraform that inits, plans and applies the configuration.",
+  "depends_on": [
+    "mise"
+  ],
+  "ops": [
+    {
+      "op": "modify_file",
+      "path": "mise.toml",
+      "hunks": [
+        {
+          "context_before": [
+            "[tools]",
+            "node = \"24\""
+          ],
+          "removed": [],
+          "added": [
+            "terraform = \"1.16\""
+          ],
+          "context_after": []
+        }
+      ]
+    }
+  ]
+}

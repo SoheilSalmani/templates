@@ -1,6 +1,6 @@
 # Templates
 
-Weft templates, one directory each. `base` is the root every repository starts from; the stack templates (`java`, `fastapi`, `dbt`, `airflow`, `scala`, `slides`, `cube`) extend it and add their own stack. `terraform-tencentcloud` extends nothing: it is Terraform for Tencent Cloud, made for other templates to mount.
+Weft templates, one directory each. `base` is the root every repository starts from; the stack templates (`java`, `fastapi`, `dbt`, `airflow`, `scala`, `slides`, `cube`, `terraform`) extend it and add their own stack. `terraform-tencentcloud` extends nothing: it is the Terraform that `terraform` mounts at the root.
 
 The templates need a `weft` built from source at the `WEFT_REF` of `.github/workflows/check.yml` or later. The 0.1.0 release ignores the `[refine]` tables and rejects the hooks' `before` field, only builds from `116e293` on can `weft patch amend` base's `mcp`, and only builds from `3751f9e` on can commit from a `weft session adopt --scope`, which the extracting-weft-templates skill teaches.
 
@@ -55,6 +55,6 @@ CI (`.github/workflows/check.yml`) runs `check-templates.sh`, with `weft` built 
 
 ## Mounted templates
 
-`terraform-tencentcloud` holds Terraform for Tencent Cloud: a COS bucket in its root patch, `tencentcloud`, and a DLC engine with Iceberg tables in `dlc`, behind `use_dlc`. It creates no file base creates, so a template can mount it at the root or under a directory, and its root is gated on `use_tencentcloud`, which the parent binds to a toggle of its own. The parent adds the lines its own root files need: the Terraform ignores, the mise pin, the README section, the Paseo step and a `terraform init` hook, which runs before base's `git-commit` so the provider lock file is in the first commit.
+`terraform-tencentcloud` holds Terraform for Tencent Cloud: a COS bucket in its root patch, `tencentcloud`, and a DLC engine with Iceberg tables in `dlc`, behind `use_dlc`. It creates no file base creates, so a template can mount it at the root or under a directory, and its root is gated on `use_tencentcloud`, which the parent binds: `terraform` mounts it at the root with the gate bound to `True`. The parent adds the lines its own root files need: the Terraform ignores, the mise pin, the README section, the Paseo step and the `terraform-init` hook, which runs before base's `git-commit` so the provider lock file is in the first commit.
 
 `scripts/check-templates.sh` checks `terraform-tencentcloud` under its own answers, since base's mean nothing to it, and fails a check that rendered nothing: `weft check` says ok without rendering when an answer is missing or names a question the template lacks. `template_answers` in `scripts/lib.sh` names the answers a template needs beyond the project name, and `own_combinations` the combinations its own gates need.

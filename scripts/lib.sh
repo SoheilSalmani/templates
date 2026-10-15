@@ -32,7 +32,7 @@ standalone() {
 # the manifest and still says ok.
 template_answers() {
   case "$(basename "$1")" in
-    terraform-tencentcloud) printf '%s\n' "--answer bucket_name=demo-data-lake-1250000000" ;;
+    terraform | terraform-tencentcloud) printf '%s\n' "--answer bucket_name=demo-data-lake-1250000000" ;;
   esac
 }
 

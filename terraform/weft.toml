@@ -1,0 +1,61 @@
+[template]
+name = "terraform"
+weft-version = "0.1"
+description = "A Terraform repository for Tencent Cloud: the terraform-tencentcloud template mounted at the root (a COS bucket, and optionally a DLC engine with Iceberg tables), Terraform pinned by mise, its ignores, a README with the credentials and the init, plan and apply recipe on local state, and terraform init at setup and in each Paseo worktree. On base: the house editor, git, mise, Paseo, agent-instruction, skill and MCP configuration."
+extends = "../base"
+
+[[question]]
+id = "bucket_name"
+kind = "string"
+prompt = "COS bucket name"
+description = "The full bucket name, ending in the account's APPID (<name>-<appid>), as the COS API and S3 clients use it. Becomes the default of the bucket_name variable; a precondition checks the suffix against the account the credentials belong to."
+example = "demo-data-lake-1250000000"
+
+[[question]]
+id = "region"
+kind = "string"
+prompt = "Tencent Cloud region"
+description = "Region of the bucket and every other resource, such as ap-guangzhou, ap-shanghai or ap-beijing; a bucket cannot change region once created. Becomes the default of the region variable."
+example = "ap-guangzhou"
+default = "'ap-guangzhou'"
+
+[[question]]
+id = "use_dlc"
+kind = "bool"
+prompt = "Create Iceberg tables with a DLC engine?"
+description = "Adds a pay-as-you-go DLC Spark SQL engine, billed only while it runs, and the DLC database and Iceberg tables it creates in the bucket. Terraform runs their DDL through scripts/dlc_sql.py, which needs python3 on the PATH."
+default = "False"
+
+[[question]]
+id = "dlc_database"
+kind = "string"
+prompt = "DLC database"
+description = "The DLC catalog database (the Glue database equivalent) holding the Iceberg tables, in lowercase letters, digits and underscores, starting with a letter; defaults to the bucket name without its APPID. Becomes the default of the dlc_database variable."
+example = "demo_data_lake"
+default = "'_'.join(bucket_name.split('-')[:-1])"
+when = "use_dlc"
+
+[refine.project_name]
+description = "Human-facing name; becomes the README title."
+
+[refine.stack_skills]
+choices = []
+
+# The Terraform configuration is its own template, so a dbt project can mount
+# the same code under infrastructure/. Mounted at the root, it adds only .tf
+# files and scripts/; this template's patches add the root files' lines.
+[[include]]
+name = "infrastructure"
+template = "../terraform-tencentcloud"
+path = ""
+
+[include.bind]
+use_tencentcloud = "True"
+bucket_name = "bucket_name"
+region = "region"
+use_dlc = "use_dlc"
+dlc_database = "dlc_database"
+
+[[preset]]
+name = "with-dlc"
+file = "presets/with-dlc.toml"

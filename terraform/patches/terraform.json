@@ -1,0 +1,151 @@
+{
+  "title": "Terraform repository on Tencent Cloud",
+  "description": "Adds what a repository of Tencent Cloud Terraform needs around the mounted configuration: the Terraform ignores among the other tools' blocks in base's .gitignore, unanchored so the same stanza serves a mount under a directory, two-space indentation for Terraform files in .editorconfig, and a README in place of base's with the credentials and the init, plan and apply recipe. State stays local, so the README keeps plan and apply to the main checkout, and the terraform-init hook runs before base's git-commit so the provider lock file is in the first commit.",
+  "depends_on": [
+    "base",
+    "editorconfig"
+  ],
+  "ops": [
+    {
+      "op": "modify_file",
+      "path": ".editorconfig",
+      "hunks": [
+        {
+          "context_before": [
+            "[*.md]",
+            "trim_trailing_whitespace = false"
+          ],
+          "removed": [],
+          "added": [
+            "",
+            "[*.{tf,tfvars,hcl}]",
+            "indent_size = 2"
+          ],
+          "context_after": []
+        }
+      ]
+    },
+    {
+      "op": "modify_file",
+      "path": ".gitignore",
+      "hunks": [
+        {
+          "context_before": [
+            "mise.local.toml",
+            ""
+          ],
+          "removed": [],
+          "added": [
+            "# Provider and module cache (Terraform)",
+            ".terraform/",
+            "",
+            "# State, which can hold secrets (Terraform)",
+            "*.tfstate",
+            "*.tfstate.*",
+            ".terraform.tfstate.lock.info",
+            "",
+            "# Saved plans (Terraform)",
+            "*.tfplan",
+            "tfplan",
+            "",
+            "# Variable files, which can hold secrets (Terraform)",
+            "*.tfvars",
+            "*.tfvars.json",
+            "",
+            "# Local overrides (Terraform)",
+            "override.tf",
+            "override.tf.json",
+            "*_override.tf",
+            "*_override.tf.json",
+            "",
+            "# Crash logs (Terraform)",
+            "crash.log",
+            "crash.*.log",
+            "",
+            "# CLI configuration (Terraform)",
+            ".terraformrc",
+            "terraform.rc",
+            ""
+          ],
+          "context_after": [
+            "# Swap files (Vim)",
+            "*.swp"
+          ]
+        }
+      ]
+    },
+    {
+      "op": "delete_file",
+      "path": "README.md"
+    },
+    {
+      "op": "create_file",
+      "path": "README.md",
+      "content": [
+        [
+          "# ",
+          {
+            "answer": "project_name"
+          }
+        ],
+        "",
+        "Terraform for the project's Tencent Cloud resources, in the `.tf` files at the root.",
+        "",
+        "## Setup",
+        "",
+        "Terraform authenticates with the API key of a CAM user, which it reads from `TENCENTCLOUD_SECRET_ID` and `TENCENTCLOUD_SECRET_KEY`, plus `TENCENTCLOUD_SECURITY_TOKEN` for temporary STS credentials. Export them, or put them in `mise.local.toml`, which git ignores:",
+        "",
+        "```toml",
+        "[env]",
+        "TENCENTCLOUD_SECRET_ID = \"...\"",
+        "TENCENTCLOUD_SECRET_KEY = \"...\"",
+        "```",
+        "",
+        [
+          "Then install ",
+          {
+            "expr": "'Terraform, which `mise.toml` pins, and the provider:' if commit_mise else 'the provider, with Terraform 1.4 or later on the PATH:'"
+          }
+        ],
+        "",
+        [
+          "```sh",
+          {
+            "expr": "'\\nmise install' if commit_mise else ''"
+          }
+        ],
+        "terraform init",
+        "```",
+        "",
+        "## Changing the infrastructure",
+        "",
+        "```sh",
+        "terraform plan",
+        "terraform apply",
+        "```",
+        "",
+        "The state is local: `terraform.tfstate` stays in this checkout and out of git, because it can hold secrets. Run `plan` and `apply` in the main checkout only. A git worktree starts without state, so a plan there would create everything again; use worktrees to edit and run `terraform validate`."
+      ],
+      "mode": 420
+    }
+  ],
+  "hooks": [
+    {
+      "id": "terraform-init",
+      "phase": "post",
+      "effect": "setup",
+      "label": "Install the Terraform providers",
+      "description": "Runs terraform init, which downloads the providers and writes .terraform.lock.hcl; it runs before base's git-commit so the lock file is in the first commit, and again when a .tf file changes.",
+      "action": "terraform init -input=false",
+      "after": [
+        "mise-install"
+      ],
+      "before": [
+        "git-commit"
+      ],
+      "inputs": [
+        "glob:*.tf"
+      ]
+    }
+  ]
+}
