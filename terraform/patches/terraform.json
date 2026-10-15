@@ -1,6 +1,6 @@
 {
-  "title": "Terraform repository on Tencent Cloud",
-  "description": "Adds what a repository of Tencent Cloud Terraform needs around the mounted configuration: the Terraform ignores among the other tools' blocks in base's .gitignore, unanchored so the same stanza serves a mount under a directory, two-space indentation for Terraform files in .editorconfig, and a README in place of base's with the credentials and the init, plan and apply recipe. State stays local, so the README keeps plan and apply to the main checkout, and the terraform-init hook runs before base's git-commit so the provider lock file is in the first commit.",
+  "title": "Terraform repository",
+  "description": "Adds what a Terraform repository needs around the mounted configuration: the Terraform ignores among the other tools' blocks in base's .gitignore, unanchored so the same stanza serves a mount under a directory, two-space indentation for Terraform files in .editorconfig, and a README in place of base's with Tencent Cloud's credentials, which alicloud rewrites for Alibaba Cloud, and the init, plan and apply recipe. State stays local, so the README keeps plan and apply to the main checkout, and the terraform-init hook runs before base's git-commit so the provider lock file is in the first commit.",
   "depends_on": [
     "base",
     "editorconfig"

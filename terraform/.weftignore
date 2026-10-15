@@ -19,8 +19,11 @@ crash.*.log
 *.tfvars
 *.tfvars.json
 
-# Python bytecode of scripts/dlc_sql.py and the skill scripts
+# Python bytecode of the Terraform scripts and the skill scripts
 __pycache__/
+
+# The Iceberg table script's lock file, which the uv-lock hook writes
+iceberg_table.py.lock
 
 # Skill scripts
 node_modules/

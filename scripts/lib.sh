@@ -63,6 +63,12 @@ own_combinations() {
         "--answer use_tencentcloud=false --answer use_alicloud=true --answer use_maxcompute=true --answer use_dlf=true" \
         "--answer use_tencentcloud=false"
       ;;
+    terraform)
+      printf '%s\n' \
+        "--answer use_alicloud=true" \
+        "--answer use_alicloud=true --answer use_maxcompute=true --answer use_dlf=true" \
+        "$PRIVATE_ANSWERS --answer use_alicloud=true --answer use_maxcompute=true --answer use_dlf=true"
+      ;;
     dbt)
       printf '%s\n' \
         "--answer stack_skills=dbt,lightdash" \

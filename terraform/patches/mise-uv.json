@@ -1,0 +1,46 @@
+{
+  "title": "uv via mise",
+  "description": "Pins uv 0.12 in mise.toml next to Terraform, so mise install provides the uv that writes the Iceberg table script's lock file and that terraform apply runs the script with; the uv-lock hook writes the lock before base's git-commit, since uv run --locked refuses to run without it.",
+  "depends_on": [
+    "mise-terraform"
+  ],
+  "when": "use_dlf",
+  "ops": [
+    {
+      "op": "modify_file",
+      "path": "mise.toml",
+      "hunks": [
+        {
+          "context_before": [
+            "node = \"24\"",
+            "terraform = \"1.16\""
+          ],
+          "removed": [],
+          "added": [
+            "uv = \"0.12\""
+          ],
+          "context_after": []
+        }
+      ]
+    }
+  ],
+  "hooks": [
+    {
+      "id": "uv-lock",
+      "phase": "post",
+      "effect": "setup",
+      "label": "Lock the Iceberg table script's dependencies",
+      "description": "Runs uv lock --script on modules/dlf-iceberg-table/iceberg_table.py, which writes iceberg_table.py.lock next to it; terraform apply runs the script with uv run --locked, which refuses to run without the lock. It runs before base's git-commit so the lock file is in the first commit, and again when the script changes.",
+      "action": "uv lock --script modules/dlf-iceberg-table/iceberg_table.py",
+      "after": [
+        "mise-install"
+      ],
+      "before": [
+        "git-commit"
+      ],
+      "inputs": [
+        "glob:modules/dlf-iceberg-table/iceberg_table.py"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,172 @@
+{
+  "title": "DLF catalog guide",
+  "description": "Adds a README section on the DLF catalog: authorising and activating DLF in the console before the first apply, the permissions the Terraform identity needs, the public endpoint the tables are created through, the uv-run script and its lock, and how Spark and PyIceberg deposit data, with the catalog and region filled in. The table definitions themselves are described in the mounted module's README.",
+  "depends_on": [
+    "alicloud"
+  ],
+  "when": "use_dlf",
+  "ops": [
+    {
+      "op": "modify_file",
+      "path": "README.md",
+      "hunks": [
+        {
+          "context_before": [
+            "",
+            "The state is local: `terraform.tfstate` stays in this checkout and out of git, because it can hold secrets. Run `plan` and `apply` in the main checkout only. A git worktree starts without state, so a plan there would create everything again; use worktrees to edit and run `terraform validate`."
+          ],
+          "removed": [],
+          "added": [
+            "",
+            "## DLF catalog and Iceberg tables",
+            "",
+            [
+              "`dlf.tf` creates the DLF catalog `",
+              {
+                "answer": "dlf_catalog"
+              },
+              "` through a ROS stack, and the Iceberg tables defined in `iceberg_tables.tf`: the counterpart of the Glue Data Catalog with Iceberg tables."
+            ],
+            "",
+            "### Before the first apply",
+            "",
+            "DLF has no API for these steps, so they are done once in the [DLF console](https://dlf-next.console.alibabacloud.com/), as described in [Set up DLF](https://www.alibabacloud.com/help/en/dlf/dlf-2-0/getting-started/authorize-and-activate-dlf):",
+            "",
+            "1. Authorize DLF to access cloud resources. This is once per account and creates the service-linked role `AliyunDLFNextWorkFlowDefaultRole`.",
+            [
+              "2. Activate DLF in `",
+              {
+                "answer": "region"
+              },
+              "`."
+            ],
+            "",
+            "The identity Terraform runs as needs, besides OSS permissions:",
+            "",
+            "- permission to manage ROS stacks. The stack has no RAM role, so ROS creates the catalog with the caller's own credentials;",
+            "- the `AliyunDLFFullAccess` policy;",
+            "- the DLF role `super_administrator` or `admin`, granted in the DLF console. DLF checks these data permissions separately from RAM policies.",
+            "",
+            "The catalog is created with `enable.openapi = true`, which opens it to the public endpoint that Terraform uses to create tables. Public access is a public beta with no SLA (see [Enable and configure public network access](https://www.alibabacloud.com/help/en/dlf/dlf-2-0/getting-started/enable-and-configure-public-network-access)). If a table fails to be created right after the catalog, check that the catalog's **Catalog Configuration** tab shows `enable.openapi` set to `true` under **Advanced Settings**. If it does not, set it there and apply again.",
+            "",
+            "### Iceberg tables",
+            "",
+            "Tables are defined in `iceberg_tables.tf`, keyed by `\"<namespace>.<table>\"`. `modules/dlf-iceberg-table/README.md` describes a definition, and which changes to an existing table Terraform applies and which it refuses.",
+            "",
+            "Terraform creates the tables by running `modules/dlf-iceberg-table/iceberg_table.py` with [uv](https://docs.astral.sh/uv/), which installs the script's pinned dependencies, and a Python for them if needed, on first use. The pins are in `iceberg_table.py.lock` next to the script, which the scaffold wrote and git tracks, and which `uv run --locked` refuses to run without. After changing the script's dependencies, lock them again:",
+            "",
+            "```sh",
+            "uv lock --script modules/dlf-iceberg-table/iceberg_table.py",
+            "```",
+            "",
+            "`terraform destroy` deletes the catalog through its ROS stack. DLF refuses to delete a catalog that holds a table or any namespace other than `default`, and for 24 hours after its last table is dropped ([Manage catalogs](https://www.alibabacloud.com/help/en/dlf/dlf-2-0/user-guide/manage-catalogs)). Until then, destroy fails and the catalog and its data remain.",
+            "",
+            "### Depositing data",
+            "",
+            "Every client needs the catalog name from the `dlf_catalog` output as its `warehouse`, and an AccessKey whose DLF data permissions allow writing to the table. DLF vends the storage credentials for the table's files.",
+            "",
+            "**Inside an Alibaba Cloud VPC** (ECS, EMR, ACK), use the VPC endpoint `http://<region>-vpc.dlf.aliyuncs.com/iceberg`. Requests to it are signed with SigV4 under the signing name `DlfNext`. Spark and Flink use the community Iceberg runtime ([Access DLF using the Java API](https://www.alibabacloud.com/help/en/dlf/dlf-2-0/user-guide/access-iceberg-tables-in-dlf-via-java-api)):",
+            "",
+            "```sh",
+            "spark-sql \\",
+            "  --packages org.apache.iceberg:iceberg-spark-runtime-3.5_2.12:1.11.0,org.apache.iceberg:iceberg-aws-bundle:1.11.0 \\",
+            "  --conf spark.sql.extensions=org.apache.iceberg.spark.extensions.IcebergSparkSessionExtensions \\",
+            "  --conf spark.sql.catalog.dlf=org.apache.iceberg.spark.SparkCatalog \\",
+            "  --conf spark.sql.catalog.dlf.type=rest \\",
+            [
+              "  --conf spark.sql.catalog.dlf.uri=http://",
+              {
+                "answer": "region"
+              },
+              "-vpc.dlf.aliyuncs.com/iceberg \\"
+            ],
+            [
+              "  --conf spark.sql.catalog.dlf.warehouse=",
+              {
+                "answer": "dlf_catalog"
+              },
+              " \\"
+            ],
+            "  --conf spark.sql.catalog.dlf.rest.auth.type=sigv4 \\",
+            "  --conf spark.sql.catalog.dlf.rest.auth.sigv4.delegate-auth-type=none \\",
+            [
+              "  --conf spark.sql.catalog.dlf.rest.signing-region=",
+              {
+                "answer": "region"
+              },
+              " \\"
+            ],
+            "  --conf spark.sql.catalog.dlf.rest.signing-name=DlfNext \\",
+            "  --conf spark.sql.catalog.dlf.rest.access-key-id=... \\",
+            "  --conf spark.sql.catalog.dlf.rest.secret-access-key=... \\",
+            "  --conf spark.sql.catalog.dlf.io-impl=org.apache.iceberg.aws.s3.S3FileIO",
+            "```",
+            "",
+            "Python uses `pyiceberg-dlf`, a DLF build of PyIceberg that replaces `pyiceberg` and cannot be installed next to it. Install it with `pip install \"pyiceberg-dlf[rest-sigv4,pyarrow]\"`, which keeps pyarrow below 22; later versions fail to upload to OSS ([Access DLF with PyIceberg](https://www.alibabacloud.com/help/en/dlf/dlf-2-0/user-guide/access-iceberg-tables-using-pyiceberg)):",
+            "",
+            "```python",
+            "from pyiceberg.catalog import load_catalog",
+            "",
+            "catalog = load_catalog(",
+            "    \"dlf\",",
+            "    type=\"rest\",",
+            [
+              "    uri=\"http://",
+              {
+                "answer": "region"
+              },
+              "-vpc.dlf.aliyuncs.com/iceberg\","
+            ],
+            [
+              "    warehouse=\"",
+              {
+                "answer": "dlf_catalog"
+              },
+              "\","
+            ],
+            "    **{",
+            "        \"rest.sigv4-enabled\": \"true\",",
+            "        \"rest.signing-name\": \"DlfNext\",",
+            [
+              "        \"rest.signing-region\": \"",
+              {
+                "answer": "region"
+              },
+              "\","
+            ],
+            [
+              "        \"client.region\": \"",
+              {
+                "answer": "region"
+              },
+              "\","
+            ],
+            "        \"client.access-key-id\": \"...\",",
+            "        \"client.secret-access-key\": \"...\",",
+            "    },",
+            ")",
+            "# arrow_table: a pyarrow.Table whose columns match the Iceberg table's schema",
+            "catalog.load_table(\"deposit.measurements\").append(arrow_table)",
+            "```",
+            "",
+            "**Outside Alibaba Cloud**, use the public endpoint from the `iceberg_rest_uri` output. It rejects SigV4 and takes Alibaba Cloud's own request signature, which DLF implements for Java engines in `dlf-iceberg-plugin` 1.2.0 with Iceberg 1.10.1. The plugin is configured with:",
+            "",
+            "- `rest.auth.type = org.apache.iceberg.rest.auth.RESTDLFAuthManager`;",
+            "- `rest.signing-region`, `rest.access-key-id` and `rest.secret-access-key`;",
+            "- `io-impl = org.apache.iceberg.rest.DlfFileIO`;",
+            "- `dlf.oss-endpoint` set to the public OSS endpoint, `oss-<region>.aliyuncs.com`.",
+            "",
+            "See [Enable and configure public network access](https://www.alibabacloud.com/help/en/dlf/dlf-2-0/getting-started/enable-and-configure-public-network-access). DLF documents no Python client for the public endpoint. The public endpoint has no SLA during its beta and is slower than the VPC endpoint, so heavy production loads belong inside a VPC.",
+            "",
+            "### Differences from Glue",
+            "",
+            "- DLF stores the tables' data in storage it manages, not in the OSS bucket, so it is reached only through DLF.",
+            "- MaxCompute, and so dbt, cannot read DLF Iceberg tables. dbt reads the bucket through MaxCompute external tables.",
+            "- An account can have 10 catalogs per region. A catalog name cannot change."
+          ],
+          "context_after": []
+        }
+      ]
+    }
+  ]
+}

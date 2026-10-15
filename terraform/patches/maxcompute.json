@@ -1,0 +1,54 @@
+{
+  "title": "MaxCompute console steps",
+  "description": "Adds a README section on the MaxCompute project: activating MaxCompute in the console before the first apply, since Terraform cannot, the permissions the Terraform identity needs, why the bucket and the project share a region, who can use the project, and the outputs a dbt project on MaxCompute reads.",
+  "depends_on": [
+    "alicloud"
+  ],
+  "when": "use_maxcompute",
+  "ops": [
+    {
+      "op": "modify_file",
+      "path": "README.md",
+      "hunks": [
+        {
+          "context_before": [
+            "```",
+            ""
+          ],
+          "removed": [],
+          "added": [
+            "## MaxCompute",
+            "",
+            [
+              "`maxcompute.tf` creates the MaxCompute project `",
+              {
+                "answer": "maxcompute_project"
+              },
+              "`, which dbt-maxcompute builds into, and a RAM role that lets MaxCompute read and write the bucket through OSS external tables, and no other bucket. Before the first apply:"
+            ],
+            "",
+            [
+              "1. Activate MaxCompute (pay-as-you-go) in `",
+              {
+                "answer": "region"
+              },
+              "` from the Alibaba Cloud console. Terraform cannot: the API that did it has been retired."
+            ],
+            "2. Give the identity Terraform runs as permission to manage OSS buckets, RAM roles and policies, and MaxCompute projects.",
+            "",
+            "MaxCompute only reads buckets in its own region, and is not offered in every region, `cn-guangzhou` among them, so the bucket and the project share the region.",
+            "",
+            "The project has schemas (`project.schema.table`), which dbt-maxcompute needs; a project cannot go back to two tiers. The account that created the project can use it. Anyone else needs a MaxCompute role in the project, such as `admin`, from the MaxCompute console or with `alicloud_max_compute_role_user_attachment`.",
+            "",
+            "A dbt project on MaxCompute takes its profile and external tables from the outputs `maxcompute_project`, `maxcompute_endpoint`, `maxcompute_oss_role_arn` and `oss_location`.",
+            ""
+          ],
+          "context_after": [
+            "## Changing the infrastructure",
+            ""
+          ]
+        }
+      ]
+    }
+  ]
+}
