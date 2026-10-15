@@ -39,5 +39,14 @@ __pycache__/
 # Project folder (rope)
 .ropeproject/
 
+# Provider cache, lock file, state and saved plans, under infrastructure/ (Terraform)
+.terraform/
+.terraform.lock.hcl
+*.tfstate
+*.tfstate.*
+.terraform.tfstate.lock.info
+*.tfplan
+tfplan
+
 # Lockfile (uv)
 uv.lock

@@ -1,0 +1,33 @@
+{
+  "title": "Terraform in Paseo worktrees",
+  "description": "Appends terraform init for infrastructure/ to the Paseo worktree setup, after dbt deps and through mise exec, so each worktree has the providers to validate the configuration; the state stays in the main checkout, where plan and apply run.",
+  "depends_on": [
+    "paseo-dbt"
+  ],
+  "when": "use_infrastructure",
+  "ops": [
+    {
+      "op": "modify_file",
+      "path": "paseo.json",
+      "hunks": [
+        {
+          "context_before": [
+            "      \"mise trust -q && mise install -y\",",
+            "      \"mise exec -- uv sync\","
+          ],
+          "removed": [
+            "      \"mise exec -- uv run dbt deps\""
+          ],
+          "added": [
+            "      \"mise exec -- uv run dbt deps\",",
+            "      \"mise exec -- terraform -chdir=infrastructure init\""
+          ],
+          "context_after": [
+            "    ]",
+            "  }"
+          ]
+        }
+      ]
+    }
+  ]
+}

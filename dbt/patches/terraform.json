@@ -1,0 +1,132 @@
+{
+  "title": "Terraform in infrastructure/",
+  "description": "Adds what the Terraform mounted under infrastructure/ needs at the root: the Terraform ignores, unanchored so they reach into the mount, among the other tools' blocks in .gitignore, two-space indentation for Terraform files in .editorconfig, and a README section with the init, plan and apply recipe on local state, which keeps plan and apply to the main checkout. Its terraform-init hook runs before base's git-commit so the provider lock file is in the first commit.",
+  "depends_on": [
+    "tencentcloud",
+    "editorconfig"
+  ],
+  "when": "use_infrastructure",
+  "ops": [
+    {
+      "op": "modify_file",
+      "path": ".editorconfig",
+      "hunks": [
+        {
+          "context_before": [
+            "[*.md]",
+            "trim_trailing_whitespace = false"
+          ],
+          "removed": [],
+          "added": [
+            "",
+            "[*.{tf,tfvars,hcl}]",
+            "indent_size = 2"
+          ],
+          "context_after": []
+        }
+      ]
+    },
+    {
+      "op": "modify_file",
+      "path": ".gitignore",
+      "hunks": [
+        {
+          "context_before": [
+            ".ropeproject/",
+            ""
+          ],
+          "removed": [],
+          "added": [
+            "# Provider and module cache (Terraform)",
+            ".terraform/",
+            "",
+            "# State, which can hold secrets (Terraform)",
+            "*.tfstate",
+            "*.tfstate.*",
+            ".terraform.tfstate.lock.info",
+            "",
+            "# Saved plans (Terraform)",
+            "*.tfplan",
+            "tfplan",
+            "",
+            "# Variable files, which can hold secrets (Terraform)",
+            "*.tfvars",
+            "*.tfvars.json",
+            "",
+            "# Local overrides (Terraform)",
+            "override.tf",
+            "override.tf.json",
+            "*_override.tf",
+            "*_override.tf.json",
+            "",
+            "# Crash logs (Terraform)",
+            "crash.log",
+            "crash.*.log",
+            "",
+            "# CLI configuration (Terraform)",
+            ".terraformrc",
+            "terraform.rc",
+            ""
+          ],
+          "context_after": [
+            "# Swap files (Vim)",
+            "*.swp"
+          ]
+        }
+      ]
+    },
+    {
+      "op": "modify_file",
+      "path": "README.md",
+      "hunks": [
+        {
+          "context_before": [
+            [
+              "  {{ config(materialized='external', location='s3://",
+              {
+                "answer": "cos_bucket"
+              },
+              "/marts/orders.parquet') }}"
+            ],
+            "  ```"
+          ],
+          "removed": [],
+          "added": [
+            "",
+            "## Infrastructure",
+            "",
+            "`infrastructure/` holds the Terraform that creates the bucket, under the same name and region. It reads the same `TENCENTCLOUD_SECRET_ID` and `TENCENTCLOUD_SECRET_KEY`:",
+            "",
+            "```sh",
+            "terraform -chdir=infrastructure init",
+            "terraform -chdir=infrastructure plan",
+            "terraform -chdir=infrastructure apply",
+            "```",
+            "",
+            "The state is local: `infrastructure/terraform.tfstate` stays in this checkout and out of git, because it can hold secrets. Run `plan` and `apply` in the main checkout only. A git worktree starts without state, so a plan there would create everything again; use worktrees to edit and run `terraform -chdir=infrastructure validate`."
+          ],
+          "context_after": []
+        }
+      ]
+    }
+  ],
+  "hooks": [
+    {
+      "id": "terraform-init",
+      "phase": "post",
+      "effect": "setup",
+      "label": "Install the Terraform providers",
+      "description": "Runs terraform init in infrastructure/, which downloads the providers and writes .terraform.lock.hcl there; it runs before base's git-commit so the lock file is in the first commit, and again when a .tf file in infrastructure/ changes.",
+      "action": "terraform -chdir=infrastructure init -input=false",
+      "after": [
+        "mise-install"
+      ],
+      "before": [
+        "git-commit"
+      ],
+      "inputs": [
+        "glob:infrastructure/*.tf"
+      ]
+    }
+  ]
+}

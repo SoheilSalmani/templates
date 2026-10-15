@@ -1,7 +1,7 @@
 [template]
 name = "dbt"
 weft-version = "0.1"
-description = "A dbt project on uv-managed Python 3.13 with dbt_utils and SQLFluff rules for dbt lint, the house Agent Skills including the dbt ones, an opinionated mise toolchain (Node 24, uv), and optionally Lightdash: its CLI pinned by mise, its MCP server and its Agent Skills. Without Lightdash it can instead run the models on DuckDB against a Tencent Cloud COS bucket."
+description = "A dbt project on uv-managed Python 3.13 with dbt_utils and SQLFluff rules for dbt lint, the house Agent Skills including the dbt ones, an opinionated mise toolchain (Node 24, uv), and optionally Lightdash: its CLI pinned by mise, its MCP server and its Agent Skills. Without Lightdash it can instead run the models on DuckDB against a Tencent Cloud COS bucket, and own that bucket's Terraform under infrastructure/."
 extends = "../base"
 
 [[question]]
@@ -46,7 +46,7 @@ when = "not use_lightdash"
 id = "cos_bucket"
 kind = "string"
 prompt = "COS bucket name"
-description = "The full name of the bucket the models read and write, ending in the account's APPID (<name>-<appid>), which the README's examples use. Asked with Tencent Cloud."
+description = "The full name of the bucket the models read and write, ending in the account's APPID (<name>-<appid>). Goes into the README's examples and, when the project owns its infrastructure, into the Terraform that creates the bucket. Asked with Tencent Cloud."
 example = "demo-data-lake-1250000000"
 default = "''"
 when = "use_tencentcloud"
@@ -55,9 +55,17 @@ when = "use_tencentcloud"
 id = "cos_region"
 kind = "string"
 prompt = "COS region"
-description = "The bucket's Tencent Cloud region, such as ap-guangzhou, from which profiles.yml builds the COS endpoint. Asked with Tencent Cloud."
+description = "The bucket's Tencent Cloud region, such as ap-guangzhou: profiles.yml builds the COS endpoint from it, and the Terraform under infrastructure/ creates the bucket there. Asked with Tencent Cloud."
 example = "ap-guangzhou"
 default = "'ap-guangzhou'"
+when = "use_tencentcloud"
+
+[[question]]
+id = "use_infrastructure"
+kind = "bool"
+prompt = "Keep the bucket's Terraform in this repository, under infrastructure/?"
+description = "Mounts the terraform-tencentcloud template under infrastructure/, which creates the bucket named by cos_bucket in cos_region, and adds Terraform pinned by mise, its ignores, a README section, and terraform init at setup and in each Paseo worktree. Leave it off when the bucket is created elsewhere. Asked with Tencent Cloud."
+default = "False"
 when = "use_tencentcloud"
 
 [refine.project_name]
@@ -66,6 +74,22 @@ description = "Human-facing name; its snake_case slug names the dbt project and 
 [refine.stack_skills]
 choices = ["dbt", "lightdash"]
 default = "['dbt']"
+
+# The bucket's Terraform, mounted with use_infrastructure: the child's root is
+# gated on the bound use_tencentcloud, so nothing renders under infrastructure/
+# while it is off. The patches that add Terraform's lines to the root files are
+# gated on use_infrastructure themselves rather than depending on the child's
+# nodes: a project scaffolded before this include existed has no instance of
+# it, and weft update fails on a patch that depends on one.
+[[include]]
+name = "infrastructure"
+template = "../terraform-tencentcloud"
+path = "infrastructure"
+
+[include.bind]
+use_tencentcloud = "use_infrastructure"
+bucket_name = "cos_bucket"
+region = "cos_region"
 
 [[preset]]
 name = "with-tencentcloud"
