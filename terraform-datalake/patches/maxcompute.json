@@ -1,0 +1,173 @@
+{
+  "title": "MaxCompute project",
+  "description": "Adds a MaxCompute project with schemas, as dbt-maxcompute needs, on the pay-as-you-go quota, and a RAM role limited to the bucket that MaxCompute assumes to read and write it through OSS external tables; the outputs give a dbt profile its project, endpoint, role ARN and OSS location. The account activates MaxCompute in the console first, since the API that did it is retired.",
+  "depends_on": [
+    "alicloud"
+  ],
+  "when": "use_maxcompute",
+  "ops": [
+    {
+      "op": "modify_file",
+      "path": "outputs.tf",
+      "hunks": [
+        {
+          "context_before": [
+            "}",
+            ""
+          ],
+          "removed": [],
+          "added": [
+            "output \"maxcompute_project\" {",
+            "  description = \"MaxCompute project name: the project field of the dbt profile.\"",
+            "  value       = alicloud_maxcompute_project.this.project_name",
+            "}",
+            "",
+            "output \"maxcompute_endpoint\" {",
+            "  description = \"Public MaxCompute endpoint of the project's region: the endpoint field of the dbt profile.\"",
+            "  value       = \"https://service.${var.region}.maxcompute.aliyun.com/api\"",
+            "}",
+            "",
+            "output \"maxcompute_oss_role_arn\" {",
+            "  description = \"ARN of the RAM role MaxCompute assumes to reach the bucket, set as 'odps.properties.rolearn' on every external table.\"",
+            "  value       = alicloud_ram_role.maxcompute_oss.arn",
+            "}",
+            "",
+            "output \"oss_location\" {",
+            "  description = \"The bucket root as MaxCompute addresses it in an external table LOCATION. MaxCompute only reaches OSS through the internal endpoint of its own region.\"",
+            "  value       = \"oss://${alicloud_oss_bucket.this.intranet_endpoint}/${alicloud_oss_bucket.this.bucket}/\"",
+            "}",
+            ""
+          ],
+          "context_after": [
+            "output \"bucket_url\" {",
+            "  description = \"Default public OSS endpoint of the bucket, as a host name without https:// (<bucket>.oss-<region>.aliyuncs.com).\""
+          ]
+        }
+      ]
+    },
+    {
+      "op": "modify_file",
+      "path": "variables.tf",
+      "hunks": [
+        {
+          "context_before": [
+            "}",
+            ""
+          ],
+          "removed": [],
+          "added": [
+            "variable \"maxcompute_project_name\" {",
+            "  description = <<-EOT",
+            "    Name of the MaxCompute project dbt builds into. Project names are global: no other Alibaba Cloud account may already use it, and a deleted project keeps its name until it is fully released.",
+            "    3 to 28 characters, letters, digits and underscores only, starting with a letter.",
+            "    A project's name cannot be changed after creation.",
+            "  EOT",
+            "  type        = string",
+            [
+              "  default     = \"",
+              {
+                "answer": "maxcompute_project"
+              },
+              "\""
+            ],
+            "}",
+            "",
+            "variable \"maxcompute_default_quota\" {",
+            "  description = \"Nickname of the compute quota the project's jobs run on. os_PayAsYouGoQuota is the pay-as-you-go quota; some accounts show it under another nickname, in the MaxCompute console under Manage Configurations > Quotas, and that name is the one to use.\"",
+            "  type        = string",
+            "  default     = \"os_PayAsYouGoQuota\"",
+            "}",
+            ""
+          ],
+          "context_after": [
+            "variable \"tags\" {",
+            "  description = \"Tags to apply to the bucket and, when this configuration creates them, the MaxCompute project and the ROS stack that creates the DLF catalog.\""
+          ]
+        }
+      ]
+    },
+    {
+      "op": "create_file",
+      "path": "maxcompute.tf",
+      "content": [
+        "# MaxCompute is Alibaba Cloud's data warehouse (BigQuery equivalent) and the engine",
+        "# dbt-maxcompute runs on. It reads and writes the bucket through OSS external tables.",
+        "#",
+        "# The account must have activated MaxCompute in var.region from the console before the",
+        "# first apply: the API that used to activate it has been retired.",
+        "#",
+        "# Destroying the project deletes it and every table in it at once, with no recovery",
+        "# window: the provider requests a physical delete unless is_logical is set, although its",
+        "# documentation gives a logical delete as the default.",
+        "resource \"alicloud_maxcompute_project\" \"this\" {",
+        "  project_name  = var.maxcompute_project_name",
+        "  default_quota = var.maxcompute_default_quota",
+        "  tags          = var.tags",
+        "",
+        "  # dbt-maxcompute needs schemas (project.schema.table). The provider turns them on",
+        "  # right after creating the project, and a project cannot go back to two tiers.",
+        "  three_tier_model = true",
+        "}",
+        "",
+        "# The RAM role MaxCompute assumes to reach the bucket; every external table names it in",
+        "# 'odps.properties.rolearn'. The AliyunODPSDefaultRole that the console's one-click",
+        "# authorization creates reaches every bucket in the account; this one only reaches ours.",
+        "resource \"alicloud_ram_role\" \"maxcompute_oss\" {",
+        "  # RAM names allow hyphens but not underscores, project names the reverse.",
+        "  role_name   = \"${replace(var.maxcompute_project_name, \"_\", \"-\")}-oss\"",
+        "  description = \"Assumed by MaxCompute to read and write OSS bucket ${var.bucket_name} through external tables.\"",
+        "  assume_role_policy_document = jsonencode({",
+        "    Version = \"1\"",
+        "    Statement = [{",
+        "      Action    = \"sts:AssumeRole\"",
+        "      Effect    = \"Allow\"",
+        "      Principal = { Service = [\"odps.aliyuncs.com\"] }",
+        "    }]",
+        "  })",
+        "}",
+        "",
+        "resource \"alicloud_ram_policy\" \"maxcompute_oss\" {",
+        "  policy_name = alicloud_ram_role.maxcompute_oss.role_name",
+        "  description = \"Read and write access to OSS bucket ${var.bucket_name} for MaxCompute external tables.\"",
+        "  policy_document = jsonencode({",
+        "    Version = \"1\"",
+        "    Statement = [",
+        "      {",
+        "        # The actions MaxCompute documents for OSS external tables, limited to the bucket.",
+        "        Effect = \"Allow\"",
+        "        Action = [",
+        "          \"oss:GetBucketInfo\",",
+        "          \"oss:ListObjects\",",
+        "          \"oss:GetObject\",",
+        "          \"oss:PutObject\",",
+        "          \"oss:DeleteObject\",",
+        "          \"oss:AbortMultipartUpload\",",
+        "          \"oss:ListParts\",",
+        "          \"oss:PostDataLakeStorageFileOperation\",",
+        "          \"oss:PostDataLakeStorageAdminOperation\",",
+        "        ]",
+        "        Resource = [",
+        "          \"acs:oss:*:*:${alicloud_oss_bucket.this.bucket}\",",
+        "          \"acs:oss:*:*:${alicloud_oss_bucket.this.bucket}/*\",",
+        "        ]",
+        "      },",
+        "      {",
+        "        # Also on MaxCompute's documented list; it only reveals bucket names.",
+        "        Effect   = \"Allow\"",
+        "        Action   = [\"oss:ListBuckets\"]",
+        "        Resource = [\"acs:oss:*:*:*\"]",
+        "      },",
+        "    ]",
+        "  })",
+        "}",
+        "",
+        "resource \"alicloud_ram_role_policy_attachment\" \"maxcompute_oss\" {",
+        "  role_name   = alicloud_ram_role.maxcompute_oss.role_name",
+        "  policy_name = alicloud_ram_policy.maxcompute_oss.policy_name",
+        "  policy_type = \"Custom\"",
+        "}"
+      ],
+      "mode": 420
+    }
+  ]
+}

@@ -1,0 +1,138 @@
+{
+  "title": "Alibaba Cloud OSS bucket",
+  "description": "Adds Terraform for Alibaba Cloud: the provider, authenticated from the ALIBABA_CLOUD_* environment variables, and a private OSS bucket with SSE-OSS encryption and versioning, whose canned ACL is its own resource because the bucket's acl argument is deprecated; the name and region are variable defaults. It creates the same files as tencentcloud, so use_alicloud is asked only without Tencent Cloud.",
+  "when": "use_alicloud",
+  "ops": [
+    {
+      "op": "create_file",
+      "path": "main.tf",
+      "content": [
+        "# OSS (Object Storage Service) is Alibaba Cloud's S3 equivalent.",
+        "# Bucket names are shared by all Alibaba Cloud accounts and carry no account",
+        "# suffix, so var.bucket_name is the full name and must not be taken by anyone else.",
+        "resource \"alicloud_oss_bucket\" \"this\" {",
+        "  bucket        = var.bucket_name",
+        "  force_destroy = var.force_destroy",
+        "  tags          = var.tags",
+        "",
+        "  # SSE-OSS: server-side encryption with OSS-managed keys (S3 SSE-S3 equivalent).",
+        "  server_side_encryption_rule {",
+        "    sse_algorithm = \"AES256\"",
+        "  }",
+        "",
+        "  # Removing this block leaves the bucket's versioning untouched, and OSS",
+        "  # cannot return a bucket to unversioned, so false means Suspended.",
+        "  versioning {",
+        "    status = var.versioning_enabled ? \"Enabled\" : \"Suspended\"",
+        "  }",
+        "}",
+        "",
+        "# The acl argument of alicloud_oss_bucket is deprecated since provider 1.220.0,",
+        "# so the canned ACL is managed by its own resource.",
+        "resource \"alicloud_oss_bucket_acl\" \"this\" {",
+        "  bucket = alicloud_oss_bucket.this.bucket",
+        "  acl    = \"private\"",
+        "}"
+      ],
+      "mode": 420
+    },
+    {
+      "op": "create_file",
+      "path": "outputs.tf",
+      "content": [
+        "output \"bucket\" {",
+        "  description = \"Bucket name, as used by the OSS API, SDKs and RAM policies.\"",
+        "  value       = alicloud_oss_bucket.this.bucket",
+        "}",
+        "",
+        "output \"bucket_url\" {",
+        "  description = \"Default public OSS endpoint of the bucket, as a host name without https:// (<bucket>.oss-<region>.aliyuncs.com).\"",
+        "  value       = \"${alicloud_oss_bucket.this.bucket}.${alicloud_oss_bucket.this.extranet_endpoint}\"",
+        "}"
+      ],
+      "mode": 420
+    },
+    {
+      "op": "create_file",
+      "path": "providers.tf",
+      "content": [
+        "# Credentials come from the environment, never from code:",
+        "#   ALIBABA_CLOUD_ACCESS_KEY_ID, ALIBABA_CLOUD_ACCESS_KEY_SECRET",
+        "#   (plus ALIBABA_CLOUD_SECURITY_TOKEN when using temporary STS credentials)",
+        "provider \"alicloud\" {",
+        "  region = var.region",
+        "}"
+      ],
+      "mode": 420
+    },
+    {
+      "op": "create_file",
+      "path": "terraform.tf",
+      "content": [
+        "terraform {",
+        "  required_version = \">= 1.4\"",
+        "",
+        "  required_providers {",
+        "    alicloud = {",
+        "      source  = \"aliyun/alicloud\"",
+        "      version = \"~> 2.0\"",
+        "    }",
+        "  }",
+        "}"
+      ],
+      "mode": 420
+    },
+    {
+      "op": "create_file",
+      "path": "variables.tf",
+      "content": [
+        "variable \"region\" {",
+        "  description = \"Alibaba Cloud region for the bucket and, when this configuration creates them, the MaxCompute project and the DLF catalog, e.g. cn-shenzhen, cn-shanghai, cn-beijing. MaxCompute only reads buckets in its own region and is not offered everywhere (not in cn-guangzhou), so with MaxCompute or DLF this must be a region that offers them. None of these resources can change region after creation.\"",
+        "  type        = string",
+        [
+          "  default     = \"",
+          {
+            "answer": "region"
+          },
+          "\""
+        ],
+        "}",
+        "",
+        "variable \"bucket_name\" {",
+        "  description = <<-EOT",
+        "    Full bucket name. OSS bucket names are global: no other Alibaba Cloud account may already use it.",
+        "    3 to 63 characters, lowercase letters, digits and hyphens only, starting and ending with a letter or digit.",
+        "    A bucket's name cannot be changed after creation.",
+        "  EOT",
+        "  type        = string",
+        [
+          "  default     = \"",
+          {
+            "answer": "bucket_name"
+          },
+          "\""
+        ],
+        "}",
+        "",
+        "variable \"versioning_enabled\" {",
+        "  description = \"Keep previous versions of overwritten and deleted objects (billed as storage). false sets versioning to Suspended, even on a new bucket. A bucket that has been versioned or suspended can never return to unversioned.\"",
+        "  type        = bool",
+        "  default     = true",
+        "}",
+        "",
+        "variable \"force_destroy\" {",
+        "  description = \"Delete all objects and object versions in the bucket when it is destroyed. Keep false for anything holding real data.\"",
+        "  type        = bool",
+        "  default     = false",
+        "}",
+        "",
+        "variable \"tags\" {",
+        "  description = \"Tags to apply to the bucket and, when this configuration creates them, the MaxCompute project and the ROS stack that creates the DLF catalog.\"",
+        "  type        = map(string)",
+        "  default     = {}",
+        "}"
+      ],
+      "mode": 420
+    }
+  ]
+}

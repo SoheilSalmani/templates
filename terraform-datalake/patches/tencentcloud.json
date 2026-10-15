@@ -133,14 +133,5 @@
       ],
       "mode": 420
     }
-  ],
-  "hooks": [
-    {
-      "id": "verify-terraform",
-      "phase": "pre",
-      "effect": "check",
-      "label": "Verify Terraform is installed",
-      "action": "command -v terraform"
-    }
   ]
 }

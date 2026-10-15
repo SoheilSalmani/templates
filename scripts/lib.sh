@@ -59,6 +59,8 @@ own_combinations() {
       printf '%s\n' \
         "" \
         "--answer use_dlc=true" \
+        "--answer use_tencentcloud=false --answer use_alicloud=true" \
+        "--answer use_tencentcloud=false --answer use_alicloud=true --answer use_maxcompute=true --answer use_dlf=true" \
         "--answer use_tencentcloud=false"
       ;;
     dbt)

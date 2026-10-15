@@ -1,0 +1,14 @@
+{
+  "title": "Terraform CLI check",
+  "description": "Checks that Terraform is installed before either cloud's configuration is written. Hook ids are unique within a template, and the two clouds' roots are never on together, so neither root can own the check.",
+  "when": "use_tencentcloud or use_alicloud",
+  "hooks": [
+    {
+      "id": "verify-terraform",
+      "phase": "pre",
+      "effect": "check",
+      "label": "Verify Terraform is installed",
+      "action": "command -v terraform"
+    }
+  ]
+}

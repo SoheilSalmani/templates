@@ -19,8 +19,12 @@ crash.*.log
 *.tfvars
 *.tfvars.json
 
-# Python bytecode of scripts/dlc_sql.py
+# Python bytecode of the scripts
 __pycache__/
+
+# The lock file of the Iceberg table script, which uv lock --script writes and
+# a setup hook of the mounting template regenerates
+iceberg_table.py.lock
 
 # Personal, per-machine files
 mise.local.toml
