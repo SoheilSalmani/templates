@@ -17,6 +17,13 @@ package-lock.yml
 # Packages (dbt)
 dbt_packages/
 
+# Anonymous user id, written next to profiles.yml (dbt)
+.user.yml
+
+# Database files (DuckDB)
+*.duckdb
+*.duckdb.wal
+
 # Personal overrides (mise)
 mise.local.toml
 

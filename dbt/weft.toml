@@ -1,7 +1,7 @@
 [template]
 name = "dbt"
 weft-version = "0.1"
-description = "A dbt project on uv-managed Python 3.13 with dbt_utils and SQLFluff rules for dbt lint, the house Agent Skills including the dbt ones, an opinionated mise toolchain (Node 24, uv), and optionally Lightdash: its CLI pinned by mise, its MCP server and its Agent Skills."
+description = "A dbt project on uv-managed Python 3.13 with dbt_utils and SQLFluff rules for dbt lint, the house Agent Skills including the dbt ones, an opinionated mise toolchain (Node 24, uv), and optionally Lightdash: its CLI pinned by mise, its MCP server and its Agent Skills. Without Lightdash it can instead run the models on DuckDB against a Tencent Cloud COS bucket."
 extends = "../base"
 
 [[question]]
@@ -34,9 +34,39 @@ example = "https://eu1.lightdash.cloud"
 default = "'https://app.lightdash.cloud'"
 when = "use_lightdash"
 
+[[question]]
+id = "use_tencentcloud"
+kind = "bool"
+prompt = "Run the models on DuckDB against a Tencent Cloud COS bucket?"
+description = "Adds a profiles.yml where DuckDB, with its httpfs and parquet extensions, runs the SQL and reads and writes a COS bucket through its S3-compatible API, with the API key from TENCENTCLOUD_SECRET_ID and TENCENTCLOUD_SECRET_KEY in the environment; gitignores the DuckDB files, and adds a README section on the credentials and on using the bucket. Lightdash reads DuckDB only through MotherDuck or DuckLake, never a local DuckDB file, so this is asked only without Lightdash."
+default = "False"
+when = "not use_lightdash"
+
+[[question]]
+id = "cos_bucket"
+kind = "string"
+prompt = "COS bucket name"
+description = "The full name of the bucket the models read and write, ending in the account's APPID (<name>-<appid>), which the README's examples use. Asked with Tencent Cloud."
+example = "demo-data-lake-1250000000"
+default = "''"
+when = "use_tencentcloud"
+
+[[question]]
+id = "cos_region"
+kind = "string"
+prompt = "COS region"
+description = "The bucket's Tencent Cloud region, such as ap-guangzhou, from which profiles.yml builds the COS endpoint. Asked with Tencent Cloud."
+example = "ap-guangzhou"
+default = "'ap-guangzhou'"
+when = "use_tencentcloud"
+
 [refine.project_name]
 description = "Human-facing name; its snake_case slug names the dbt project and the Python package."
 
 [refine.stack_skills]
 choices = ["dbt", "lightdash"]
 default = "['dbt']"
+
+[[preset]]
+name = "with-tencentcloud"
+file = "presets/with-tencentcloud.toml"

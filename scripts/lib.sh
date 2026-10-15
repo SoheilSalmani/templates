@@ -61,6 +61,11 @@ own_combinations() {
         "--answer use_dlc=true" \
         "--answer use_tencentcloud=false"
       ;;
+    dbt)
+      printf '%s\n' \
+        "--answer stack_skills=dbt,lightdash" \
+        "--answer use_tencentcloud=true"
+      ;;
   esac
 }
 
