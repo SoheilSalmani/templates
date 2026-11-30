@@ -1295,7 +1295,7 @@
         "",
         "**Read each source table once, in a CTE at the top**, named after the entity it holds. What the query depends on is then visible in the first screen. Select only the columns actually used, and filter as early as possible: scanning less is the cheapest optimisation there is.",
         "",
-        "**Transformation CTEs do one logical unit of work each**, and are named `<entity>__<verb>` with the verb in past tense: `orders__deduplicated`, `sessions__joined_to_users`, `payments__filtered`. The name says which thing changed and what happened to it. Be as verbose as it takes, so `events_joined_to_users` beats `user_events`.",
+        "**Transformation CTEs do one logical unit of work each**, and are named `<entity>__<verb>` with the verb in past tense: `orders__deduplicated`, `sessions__joined_to_users`, `payments__filtered`. The name says which thing changed and what happened to it. Be as verbose as it takes, so `events__joined_to_users` beats `user_events`.",
         "",
         "**Select from the last CTE by name at the end.** `select *` is fine there, because the columns were chosen in the CTE above. It is not fine against a source table, where it hides what the query depends on and changes shape whenever the table does.",
         "",
