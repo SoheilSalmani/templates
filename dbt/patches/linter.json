@@ -1,0 +1,62 @@
+{
+  "title": "SQLFluff rules for dbt lint",
+  "description": "Adds a .sqlfluff for dbt lint, the SQLFluff-compatible linter built into dbt v2, which takes the dialect from the profile's adapter without connecting to the warehouse. It holds dbt's own style: lowercase keywords, identifiers, functions, literals and types, ordinal group by, and CTEs instead of subqueries, after dbt Labs' jaffle-shop config. dbt_project.yml promotes ST03, a CTE nothing reads, from a warning to an error, so a model whose last select still points at an earlier CTE after debugging fails dbt lint, while dbt build and dbt show run it as before.",
+  "depends_on": [
+    "dbt"
+  ],
+  "ops": [
+    {
+      "op": "modify_file",
+      "path": "dbt_project.yml",
+      "hunks": [
+        {
+          "context_before": [
+            "    marts:",
+            "      +materialized: table"
+          ],
+          "removed": [],
+          "added": [
+            "",
+            "flags:",
+            "  # dbt lint only warns about a CTE nothing reads (ST03); as an error it fails",
+            "  # on a model whose last select was left pointing at an earlier CTE",
+            "  warn_error_options:",
+            "    error:",
+            "      - UnreferencedCTE"
+          ],
+          "context_after": []
+        }
+      ]
+    },
+    {
+      "op": "create_file",
+      "path": ".sqlfluff",
+      "content": [
+        "[sqlfluff]",
+        "templater = dbt",
+        "",
+        "[sqlfluff:rules:capitalisation.keywords]",
+        "capitalisation_policy = lower",
+        "",
+        "[sqlfluff:rules:capitalisation.identifiers]",
+        "extended_capitalisation_policy = lower",
+        "",
+        "[sqlfluff:rules:capitalisation.functions]",
+        "extended_capitalisation_policy = lower",
+        "",
+        "[sqlfluff:rules:capitalisation.literals]",
+        "capitalisation_policy = lower",
+        "",
+        "[sqlfluff:rules:capitalisation.types]",
+        "extended_capitalisation_policy = lower",
+        "",
+        "[sqlfluff:rules:ambiguous.column_references]",
+        "group_by_and_order_by_style = implicit",
+        "",
+        "[sqlfluff:rules:structure.subquery]",
+        "forbid_subquery_in = both"
+      ],
+      "mode": 420
+    }
+  ]
+}
