@@ -48,7 +48,7 @@ weft patch amend linear --answer "project_name=Skills Recording"
 A gated patch also needs the answer that switches it on, such as `--answer use_jira=true` for `jira`, or `--answer stack_skills=terraform` for `terraform-skills`. A skill writes GitLab's endpoint as `https://<host>/api/v4/mcp`: a recording abstracts `gitlab_mcp_url`'s default wherever it meets it, even with the question gated off, so a skill quoting GitLab.com's endpoint would carry an answer reference, which `check-templates.sh` fails. That is why the question takes the whole URL rather than the host, which every `docs.gitlab.com` link would contain. Edit the skill in the worktree the command prints, run `weft commit` there, then check every template.
 
 ```sh
-scripts/check-templates.sh   # weft check every template under base's answer combinations, fail any skills patch that carries an answer reference, then prove the commit_* answers on a real render
+scripts/check-templates.sh   # weft check every template under base's answer combinations, fail any skills patch that carries an answer reference and any template that keeps an AGENTS.md, then prove the commit_* answers on a real render
 ```
 
 CI (`.github/workflows/check.yml`) runs `check-templates.sh`, with `weft` built from source at the release or commit its `WEFT_REF` names.

@@ -2,9 +2,10 @@
 # Runs `weft check` on base and every template that extends it under the
 # answer combinations base's questions introduce, and under each preset a
 # template ships, fails any base patch that installs skills and carries an
-# answer reference, then renders each template to prove what the commit_*
-# answers promise. Templates whose own gates need more combinations than their
-# presets cover run those in their own proof; this is the floor.
+# answer reference and any template that keeps an AGENTS.md, then renders
+# each template to prove what the commit_* answers promise. Templates whose
+# own gates need more combinations than their presets cover run those in
+# their own proof; this is the floor.
 #
 #   scripts/check-templates.sh
 . "$(dirname "$0")/lib.sh"
@@ -57,6 +58,16 @@ for p in "$BASE"/patches/*.json; do
     printf 'FAIL  %-10s %s carries an answer reference; record skills under "%s"\n' base "$(basename "$p")" "${SKILLS_RECORD_ANSWER#*=}"
     status=1
   fi
+done
+
+# A template's guide is what `weft describe TEMPLATE` prints from the
+# template as it stands. Weft never reads a copy kept beside weft.toml, so
+# one only goes stale.
+for t in "$BASE" $(templates); do
+  [ -e "$t/AGENTS.md" ] || continue
+  name="$(basename "$t")"
+  printf 'FAIL  %-10s keeps AGENTS.md; "weft describe %s" prints its guide, so delete it\n' "$name" "$name"
+  status=1
 done
 
 # The commit_* answers reach .gitignore, .worktreeinclude, the README and
