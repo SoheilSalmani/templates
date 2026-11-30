@@ -18,7 +18,7 @@ mise install
 weft new gh:SoheilSalmani/templates//slides my-talk
 ```
 
-Each template's `AGENTS.md` lists its questions and patches. A deck from `slides` opens on a tour of what it can do: its `docs/how-to-write-a-talk.md` turns that into your talk, and its README is the reference for the syntax.
+In a checkout, `weft describe <template>` lists a template's questions, patches and hooks. A deck from `slides` opens on a tour of what it can do: its `docs/how-to-write-a-talk.md` turns that into your talk, and its README is the reference for the syntax.
 
 For a client's repository, answer no to the `commit_*` questions: the skills, MCP configuration, `mise.toml` and agent instructions are still rendered and kept current by `weft update`, but the committed `.gitignore` keeps them, `paseo.json`, `.worktreeinclude` and `.weft/` out of git. `.worktreeinclude` then lists them, so Paseo and Claude Code copy them into each new worktree from the checkout it starts from; only the `.claude/skills/` links stay behind, since a failed copy aborts the worktree.
 
