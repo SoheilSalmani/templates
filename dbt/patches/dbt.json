@@ -1,6 +1,6 @@
 {
   "title": "dbt project",
-  "description": "Adds dbt_project.yml with dbt_utils in packages.yml, a uv-managed pyproject.toml pinned to Python 3.13, the empty models, macros and seeds directories, and the dbt VS Code extension recommendation on top of base, whose README the project keeps. The dbt, Python and rope blocks go into base's .gitignore where their tools sort, and the uv-sync and dbt-deps hooks run before base's git-commit.",
+  "description": "Adds dbt_project.yml, which materialises staging models as views, intermediate models as views in a schema of their own and marts as tables, with dbt_utils in packages.yml, a uv-managed pyproject.toml pinned to Python 3.13, the empty models, macros and seeds directories, and the dbt VS Code extension recommendation on top of base, whose README the project keeps. The dbt, Python and rope blocks go into base's .gitignore where their tools sort, and the uv-sync and dbt-deps hooks run before base's git-commit.",
   "depends_on": [
     "base"
   ],
@@ -120,9 +120,13 @@
           ":"
         ],
         "    +static_analysis: strict",
-        "    # Materialize staging models as views, and marts as tables",
+        "    # Materialize staging models as views, intermediate models as views in",
+        "    # '<your_schema_name>_intermediate', and marts as tables",
         "    staging:",
         "      +materialized: view",
+        "    intermediate:",
+        "      +materialized: view",
+        "      +schema: intermediate",
         "    marts:",
         "      +materialized: table"
       ],
