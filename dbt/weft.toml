@@ -1,7 +1,7 @@
 [template]
 name = "dbt"
 weft-version = "0.1"
-description = "A dbt project on uv-managed Python 3.13 with dbt_utils, the house Agent Skills including the dbt ones, an opinionated mise toolchain (Node 24, uv), and optionally Lightdash: its CLI pinned by mise, its MCP server and its Agent Skills."
+description = "A dbt project on uv-managed Python 3.13 with dbt_utils and SQLFluff rules for dbt lint, the house Agent Skills including the dbt ones, an opinionated mise toolchain (Node 24, uv), and optionally Lightdash: its CLI pinned by mise, its MCP server and its Agent Skills."
 extends = "../base"
 
 [[question]]
