@@ -56,7 +56,7 @@ Enough context is: a reader who has never seen the codebase understands why this
 
 When new information arrives, edit the description only if it changes the outcome, the scope, or the definition of done. Evidence and discussion stay in comments.
 
-Implementation notes accumulate because there is nowhere obvious to put them. There is: notes about how go in the pull request, notes about what changed go in a comment, and only the current definition of the outcome lives in the description.
+Implementation notes accumulate because there is nowhere obvious to put them. There is: notes about how go in the pull request, a change to the plan or the scope goes in a comment as a dated event, and only the current definition of the outcome lives in the description.
 
 ## Projects
 
@@ -92,7 +92,17 @@ A description on a milestone is usually unnecessary. Add one only when the entry
 
 ## Comments
 
-Comments carry time-stamped things: questions, answers, evidence, handoffs, decisions, changed assumptions, and agent reports.
+A comment is a dated note for the object's readers: a question and its answer, a decision, a blocker and who has to act on it, a change of plan or scope and why, the conclusion of an investigation, or a handoff with what the next owner needs.
+
+Everything else already has a home. Linear shows a linked pull request, its state, and the status it moves the issue to, so a comment saying that work started, a pull request opened or merged, or checks passed repeats the screen. What the code changed is in the pull request: link it rather than retell it. An agent's report of its own work belongs in the conversation that produced it, not on the issue.
+
+Lead with the news, then who has to act or what happens next, in a few sentences. A comment follows the routing table in `boundary.md` as a description does: no SQL, test code, stack traces or commit hashes, and no file or symbol names unless the issue is delegated to an agent and the name constrains the work.
+
+| Weak | Better |
+| --- | --- |
+| `Merged #482: ConflictChecker now compares slot_start in the room's zone, test_dst_boundary passes` | No comment, since the issue shows the merged pull request. If the fix waits for a release no status shows: `Members see the fix after the 2026-03-12 release` |
+| `Progress: added the migration, wired up the endpoint, tests green` | No comment |
+| `Blocked on infra` | `Blocked until the platform team grants the export service write access to the reports bucket. Asked Tomás on 2026-03-09` |
 
 Promote a comment into the description when it changes the outcome, the scope, or the definition of done. Promote it into an ADR when it settles something expensive to reverse. Promote it into a document when several issues will need it. In every case, leave the comment where it is and let the canonical location be canonical.
 

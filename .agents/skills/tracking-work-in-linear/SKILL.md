@@ -9,17 +9,26 @@ Work gets filed as whatever object is nearest, with detail invented to fill a te
 
 The conventions live in `linear-conventions`. Invoke that skill if it is not already loaded, and read the one reference file that answers the question in front of you rather than all of them.
 
-## Three modes, and which one you are in
+## Draft or write
 
-| Mode | What you produce | Authorised by |
+| Mode | What you produce | When |
 | --- | --- | --- |
-| Draft | Text in the conversation. Nothing touches Linear | Any request to write, plan, or rephrase something |
-| Propose | A preview of the exact object, its properties, and its body, with unknowns listed | The default when someone asks for work to be filed |
-| Write | A call to the Linear MCP server | An explicit yes to the preview, or an instruction that plainly authorises writing |
+| Draft | The exact object in the conversation, with its properties and unknowns. Nothing touches Linear | The default |
+| Write | A call to the Linear MCP server | An instruction to put it in Linear: create, file, post, move, update |
 
-Default to propose. Never move to write because the draft came out well, because an existing object could be phrased better, or because the change looks obviously right. A better version is not authorisation.
+**Write when you are told to put something in Linear.** "Create an issue for this", "file a bug" and "move ENG-12 to this cycle" authorise the write they name. A request for wording, such as "draft", "write up" or "clean this up", gets a draft, and so do a question ("can you get that into Linear?") and anything you cannot place. Never move to write because the draft came out well, because an existing object could be phrased better, or because the change looks obviously right. A better version is not an instruction to save it.
 
-An instruction such as "create an issue for this" authorises creation, and still gets a preview first, because the preview is where the wrong project, the invented date, or the missing unknown gets caught. An instruction such as "just create it, no preview" removes the preview and nothing else.
+An instruction covers the write it names. Creating an issue does not cover a comment on it, an edit to another object, or a relation between them: propose those.
+
+Even when told to write, show the draft and ask instead when:
+
+- the work needs no object, as "Sometimes the answer is no object" says;
+- the search finds an object that may already cover the work: name it, and ask whether it is the same;
+- the team, or another value the object cannot do without, cannot be settled from the request and what you can read;
+- the request leaves out what the object needs to make its case, so its outcome would be your guess;
+- the request creates several objects at once, such as a parent with children or a project with milestones, which the next sections cover.
+
+A value the object can do without is left unset and named as an unknown, never guessed and never a reason to stop.
 
 ## Before writing anything, read
 
@@ -46,13 +55,13 @@ The Linear MCP server is configured as `linear-server`, and its tools appear as 
 
 If the work turns out to be technical execution detail rather than an outcome, route it. `.agents/skills/linear-conventions/references/boundary.md` decides between a repository issue, the pull request, and an ADR. Say where you routed it and why, rather than filing it in Linear anyway.
 
-If the work is too large for one issue, propose a parent and a small set of children. The same holds for any structure you would create in one go, such as a project with milestones or an initiative with projects: show the whole shape first, and create none of it until it is approved.
+If the work is too large for one issue, propose a parent and a small set of children. The same holds for any structure you would create in one go, such as a project with milestones or an initiative with projects: show the whole shape first, and create none of it until it is approved, even when told to create it, because the shape is a decision of its own.
 
 ### Sometimes the answer is no object
 
 Filing work nobody will read costs more than it saves. Recommend creating nothing when the change is small, self-contained, and has no consequence anyone would ask about later: renaming an internal key and its call sites, a dependency bump, a lint fix, a comment correction. The pull request is the record, and it is a better one, because it shows the change.
 
-Say so plainly, with the reason, and offer the pull request as the alternative. If the user wants it tracked anyway, track it. This is advice, not a veto.
+Say so plainly, with the reason, offer the pull request as the alternative, and stop, even when asked to create one. If the user still wants it tracked, track it. This is advice, not a veto.
 
 ## Writing it
 
@@ -78,6 +87,22 @@ Prefer patch operations over resending a whole description. The Linear MCP tools
 
 When an assumption has been invalidated, remove it from the description and leave a comment saying what changed and when. Do not leave contradictory text in place for the sake of history: Linear keeps the history, and the description is the only thing anyone reads.
 
+## Comments
+
+What a comment carries, and how it reads, is in `.agents/skills/linear-conventions/references/writing.md`. Most moments in the work call for none:
+
+| Moment | Comment |
+| --- | --- |
+| Work starts, a pull request opens or merges, checks pass | None, when the pull request is linked: the issue shows it, and the team's automation moves the status |
+| The pull request merged, and readers still cannot use the result | One sentence on what is left, such as the release it waits for, unless a workflow state already says so |
+| A pull request that did the work never carried the issue identifier | None. Attach its link to the issue |
+| The plan or the scope changed | What changed and why |
+| Something is blocked, or waits on a decision or an answer | What is needed, and from whom |
+| An investigation reached a conclusion | The conclusion, in one paragraph |
+| The owner changes | What the next owner needs that the issue does not say |
+
+The table decides comments nobody asked for. When someone asks for a particular comment, write it, and say so if you think it adds nothing. Read the issue and its comments first, and repeat nothing they already say.
+
 ## Linking a Linear issue to a pull request
 
 On GitHub, Linear links through the branch name, the pull request title or body, or a commit message; on GitLab, through the branch name, the merge request title or its description, never a comment or commit message. **The verb decides what happens on merge**, because Linear's pull request automations are configured per team and the documented defaults move the issue to In Progress when a pull request opens and to Done when it merges.
@@ -97,13 +122,13 @@ Use a closing word only when merging genuinely finishes the work. **Check the te
 
 The full list, with the reasoning, is in `references/accuracy.md`. Read it before your first write in a session.
 
-Never invent an owner, a date, a status, a priority, a metric, a customer's demand, a decision, a dependency, a blocker, or the fact that something is finished. If a value would be a guess, leave it unset and say so in the preview.
+Never invent an owner, a date, a status, a priority, a metric, a customer's demand, a decision, a dependency, a blocker, or the fact that something is finished. If a value would be a guess, leave it unset and say so in the draft, or after the write.
 
 Distinguish what you know from what you worked out. Mark facts read from a system, statements made by a person, and inferences you drew, and never let an inference become a fact because it made the sentence read better.
 
-## The preview
+## Showing the object
 
-Before any write, show:
+A draft shows:
 
 - Object type, title, and target team or project
 - Properties you intend to set, and the ones you are deliberately leaving empty
@@ -112,7 +137,7 @@ Before any write, show:
 - Anything you are routing out of Linear, and where to
 - For an edit, what changes, what you are removing, and where it goes instead
 
-Keep it scannable. The preview is the last point where a wrong project or an invented date is cheap to fix.
+Keep it scannable. After a write, say what was created or changed, with its identifier, and name the unknowns you left unset.
 
 ## Before you finish
 
@@ -123,4 +148,5 @@ Keep it scannable. The preview is the last point where a wrong project or an inv
 - Nothing in the body would be false once the pull request merges.
 - Every date, number, and name came from a system or a person.
 - Unknowns are stated rather than filled.
-- Nothing was written to Linear without approval.
+- Any comment carries news the issue does not already show, and retells no pull request.
+- Every write was one an instruction named, and none went past a possible duplicate, an unsettled team, or a structure of several objects.
