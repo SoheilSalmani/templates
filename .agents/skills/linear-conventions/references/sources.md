@@ -26,7 +26,7 @@ All sources last checked **2026-08-13**.
 | Naming an entry point and stating non-goals is correct for a delegated issue | `linear.app/docs/coding-sessions` |
 | Pull request diffs, checks, and reviews can be read against the issue in Linear, documented for the GitHub integration only | `linear.app/docs/diffs`, checked 2026-10-20 |
 | Linear links GitLab merge requests by branch name, title, or a magic word in the description, not by comments or commit messages; the closing and non-closing magic words | `linear.app/docs/gitlab`, checked 2026-10-20 |
-| Linear's own example agent prompts show the proposed objects before creating anything, and tell the agent not to invent structure the source material does not support. This is Linear recommending a prompt pattern, not the platform enforcing one. Our preview gate is stricter, and is ours | `linear.app/docs/mcp` |
+| Linear's own example agent prompts show the proposed objects before creating anything, and tell the agent not to invent structure the source material does not support. This is Linear recommending a prompt pattern, not the platform enforcing one. Ours shows a structure of several objects first, and creates a single object when the request says to | `linear.app/docs/mcp` |
 | Workspace, team, and personal guidance shape the in-Linear agent | `linear.app/docs/linear-agent` |
 | Customer requests attach to issues and projects and carry customer attributes | `linear.app/docs/customer-requests` |
 
@@ -65,7 +65,7 @@ These have no external authority. They exist because they made the workspace leg
 - Sentence case, British spelling, no em dashes, matching the rest of this repository's skills.
 - Every label names a view.
 - Health values are chosen by the rule in `writing-linear-updates`, not by feel.
-- An agent never writes to Linear without a preview and explicit approval.
+- An agent writes to Linear when told to, after searching for the object it would duplicate, and shows a structure of several objects before creating any of it.
 
 ## Research memo
 

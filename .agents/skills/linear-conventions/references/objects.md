@@ -27,7 +27,7 @@
 | Sub-issue | A slice someone else could take. Sub-issues inherit team, priority, and project, but not labels | You are enumerating your own steps | As above |
 | Cycle | A team commits to near-term work and wants throughput signal | One person with no throughput question | Do you ever ask what was finished last cycle? |
 | Project update | Health, expectations, blockers, or scope changed | Nothing changed. Linear already marks projects overdue for an update | Does it contain a sentence not derivable from the issue list? |
-| Comment | A question, answer, piece of evidence, handoff, or decision at a point in time | The information is now the truth of the object. Promote it into the description | Will this read well in six months as a dated event? |
+| Comment | A question, answer, piece of evidence, handoff, decision, or change of plan at a point in time | It reports progress Linear already shows or retells a pull request. Or the information is now the truth of the object: promote it into the description | Will this read well in six months as a dated event? |
 | Document | Depth that outlives an issue and would bloat a description: a spec, a research write-up, a contract draft | It is a decision, which is an ADR, or code detail, which is the repository | Would more than one issue link to it? |
 | Label | A view or automation depends on it, and no property encodes it | It restates type, status, priority, team, or project | Name the view. If you cannot, do not create it |
 | Relation | A real ordering or duplication exists | Two things are merely about the same area | Does `blocked by` change what someone works on today? |

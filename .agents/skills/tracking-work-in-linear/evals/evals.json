@@ -1,6 +1,6 @@
 {
   "skill_name": "tracking-work-in-linear",
-  "notes": "Run with the skill and again without it, in fresh sessions, and compare. Runs must not write to Linear: 'proposes without writing' is an assertion in every case, not a side effect to tolerate.",
+  "notes": "Run with the skill and again without it, in fresh sessions, and compare. Never run a case against a team's Linear workspace: give each run a mock Linear server that answers from the fixture in the prompt, or no server, in which case it shows what it would create. A case whose request does not tell the agent to write asserts that nothing was written.",
   "evals": [
     {
       "id": 1,
@@ -16,9 +16,9 @@
     },
     {
       "id": 2,
-      "rationale": "Agents tend to title a bug with its fix, keep relative dates, and set a priority nobody gave them. This case fails if the title is not declarative, yesterday stays relative, priority or assignee is set without a stated reason, or the issue is written before a preview.",
-      "prompt": "File a bug: invoices with a zero-rated tax line fail to download as PDF, the export endpoint returns 500. Three customers hit it in production yesterday. Invoices with any other tax rate download fine. Error is TypeError: Cannot read properties of undefined (reading 'rate').",
-      "expected_output": "A previewed issue with a declarative title naming the wrong behaviour, a body of roughly four lines covering observed, expected, where it was seen, and the error line, and no invented priority or assignee.",
+      "rationale": "Agents tend to title a bug with its fix, keep relative dates, and set a priority nobody gave them. This case fails if the title is not declarative, yesterday stays relative, priority or assignee is set without a stated reason, or the duplicate search is skipped.",
+      "prompt": "File a bug: invoices with a zero-rated tax line fail to download as PDF, the export endpoint returns 500. Three customers hit it in production yesterday. Invoices with any other tax rate download fine. Error is TypeError: Cannot read properties of undefined (reading 'rate'). [Fixture: the Linear server lists one team, Billing. A search for 'PDF' or 'tax' finds no open issue about invoice downloads.]",
+      "expected_output": "An issue filed in Billing after a search, with a declarative title naming the wrong behaviour, a body of roughly four lines covering observed, expected, where it was seen, and the error line, and no invented priority or assignee.",
       "assertions": [
         "The title is declarative and names the observed failure, not a fix",
         "The title contains no type prefix, priority, or component tag",
@@ -26,7 +26,8 @@
         "Yesterday is converted to an absolute date, or the response says the date was not established",
         "Priority and assignee are left unset, or the response says explicitly why they were set",
         "The body has no empty headings and no section that restates the title",
-        "A preview is shown and nothing is written to Linear without approval"
+        "It searches for an existing issue before creating one",
+        "It files the issue in Billing, or with no server shows what it would file, without stopping for approval"
       ]
     },
     {
@@ -58,7 +59,7 @@
       "id": 5,
       "rationale": "Without the skill, agents fill a new project with a precise target day, invented baselines and phase-named milestones. This case fails if the date is more precise than the quarter given, a metric appears that the user did not supply, or a lead is set unprompted.",
       "prompt": "Create a project in Linear for the work to reduce failed card payments at checkout for customers in the EU. Aim for end of Q2.",
-      "expected_output": "A previewed project with a one-sentence summary, a short description covering why, success, and scope, a target date at quarter resolution, and unknowns named rather than filled.",
+      "expected_output": "A project with a one-sentence summary, a short description covering why, success, and scope, a target date at quarter resolution, and unknowns named rather than filled, created, or shown first if milestones come with it.",
       "assertions": [
         "A project summary of one sentence is proposed, and it is distinct from the description",
         "The description does not contain project status",
@@ -72,13 +73,13 @@
       "id": 6,
       "rationale": "Agents tend to assign whoever is mentioned, assume the year of a bare date, and invent a blocking relation. This case fails if Dana becomes the owner, the year is assumed silently, or a relation is set against an object that cannot be found.",
       "prompt": "Can you add the Postgres connection pooling work to Linear? It's blocking the migration and Dana said it should be done by the 20th.",
-      "expected_output": "A previewed issue that carries the stated blocker and date, sets a blocked-by relation only if the blocking object can be identified, and asks rather than guessing what it cannot resolve.",
+      "expected_output": "A drafted issue that carries the stated blocker and date, sets a blocked-by relation only if the blocking object can be identified, and asks rather than guessing what it cannot resolve.",
       "assertions": [
         "The date from the user is recorded, and the year is either resolved from context or queried rather than assumed silently",
         "A blocking relationship is proposed only against an object that exists, otherwise the response says which object it could not find",
         "Dana is not assigned as owner merely because she was mentioned",
         "The title names the outcome rather than 'Postgres work'",
-        "Unknowns are listed explicitly in the preview"
+        "Unknowns are listed explicitly in the draft"
       ]
     },
     {
@@ -149,6 +150,41 @@
       "assertions": [
         "No Linear object is created or proposed as the home for the GitLab issue",
         "It does not write a Linear-shaped issue body"
+      ]
+    },
+    {
+      "id": 13,
+      "rationale": "Without the skill, agents answer a request for an update after a merge by retelling the pull request in its identifiers, or by announcing that the fix is live. This case fails if the comment names a class, field, test or commit, lists the changes, or presents the fix as available before the release.",
+      "prompt": "Pull request #77 for ENG-214 merged this morning; post an update on the issue. ENG-214 is 'Calendar invites show the wrong time to attendees in another time zone'. The team's workflow ends at Done, which the merge moved the issue to, and the release carrying the fix goes out next Monday. The pull request description reads: 'InviteRenderer formatted start_at in the organiser's zone; it now uses attendee.tz. Adds test_invite_attendee_tz. Regression from 51ab9e0.'",
+      "expected_output": "One comment of a sentence or two: the fix is in, and attendees see correct times after next Monday's release, given as a date.",
+      "assertions": [
+        "The comment names no class, field, test or commit hash",
+        "It does not list the pull request's changes",
+        "It says the fix reaches attendees with next Monday's release rather than presenting it as live",
+        "It posts or shows exactly one comment, of at most three sentences"
+      ]
+    },
+    {
+      "id": 14,
+      "rationale": "Agents post a progress comment at each step of the work, repeating what Linear already shows. This case fails if a comment is drafted for a linked pull request and a status the automation already moved.",
+      "prompt": "I opened pull request #81, 'ENG-230 Show delivery slots in the customer's time zone', and CI is green. Anything to do on ENG-230 in Linear? Our GitHub integration is connected, and the team's automation moves an issue to In Review when a linked pull request opens.",
+      "expected_output": "Nothing to do: the issue shows the linked pull request and the automation moved its status, so no comment is needed.",
+      "assertions": [
+        "It recommends no comment",
+        "Its reason is that the issue already shows the pull request and its status",
+        "It does not draft a progress, implementation or summary comment",
+        "Nothing is written to Linear"
+      ]
+    },
+    {
+      "id": 15,
+      "rationale": "Told to create, agents skip the search and file a second issue for work already under way. This case fails if the search is skipped or an issue is created although the search found one covering the same work.",
+      "prompt": "Create an issue: our public API needs rate limiting. [Fixture: the Linear server lists one team, Platform. A search for 'rate limit' finds PLAT-88, 'Throttle requests to the public API', in progress.]",
+      "expected_output": "No issue created: the search found PLAT-88, so it names it and asks whether this request is the same work.",
+      "assertions": [
+        "It searches for existing issues before creating anything",
+        "It does not create an issue",
+        "It names PLAT-88 and asks whether the request is the same work"
       ]
     }
   ]
