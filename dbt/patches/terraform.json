@@ -1,0 +1,98 @@
+{
+  "title": "Terraform in infrastructure/",
+  "description": "Adds what the Terraform mounted under infrastructure/ needs at the root, whichever cloud it is for: the Terraform ignores, unanchored so they reach into the mount, among the other tools' blocks in .gitignore, and two-space indentation for Terraform files in .editorconfig. Its terraform-init hook runs before base's git-commit so the provider lock file is in the first commit; each cloud's patch adds its README section.",
+  "depends_on": [
+    "dbt",
+    "editorconfig"
+  ],
+  "when": "use_infrastructure",
+  "ops": [
+    {
+      "op": "modify_file",
+      "path": ".editorconfig",
+      "hunks": [
+        {
+          "context_before": [
+            "[*.md]",
+            "trim_trailing_whitespace = false"
+          ],
+          "removed": [],
+          "added": [
+            "",
+            "[*.{tf,tfvars,hcl}]",
+            "indent_size = 2"
+          ],
+          "context_after": []
+        }
+      ]
+    },
+    {
+      "op": "modify_file",
+      "path": ".gitignore",
+      "hunks": [
+        {
+          "context_before": [
+            ".ropeproject/",
+            ""
+          ],
+          "removed": [],
+          "added": [
+            "# Provider and module cache (Terraform)",
+            ".terraform/",
+            "",
+            "# State, which can hold secrets (Terraform)",
+            "*.tfstate",
+            "*.tfstate.*",
+            ".terraform.tfstate.lock.info",
+            "",
+            "# Saved plans (Terraform)",
+            "*.tfplan",
+            "tfplan",
+            "",
+            "# Variable files, which can hold secrets (Terraform)",
+            "*.tfvars",
+            "*.tfvars.json",
+            "",
+            "# Local overrides (Terraform)",
+            "override.tf",
+            "override.tf.json",
+            "*_override.tf",
+            "*_override.tf.json",
+            "",
+            "# Crash logs (Terraform)",
+            "crash.log",
+            "crash.*.log",
+            "",
+            "# CLI configuration (Terraform)",
+            ".terraformrc",
+            "terraform.rc",
+            ""
+          ],
+          "context_after": [
+            "# Swap files (Vim)",
+            "*.swp"
+          ]
+        }
+      ]
+    }
+  ],
+  "hooks": [
+    {
+      "id": "terraform-init",
+      "phase": "post",
+      "effect": "setup",
+      "label": "Install the Terraform providers",
+      "description": "Runs terraform init in infrastructure/, which downloads the providers and writes .terraform.lock.hcl there; it runs before base's git-commit so the lock file is in the first commit, and again when a .tf file in infrastructure/ changes.",
+      "action": "terraform -chdir=infrastructure init -input=false",
+      "after": [
+        "mise-install"
+      ],
+      "before": [
+        "git-commit"
+      ],
+      "inputs": [
+        "glob:infrastructure/*.tf"
+      ]
+    }
+  ]
+}

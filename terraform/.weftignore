@@ -1,0 +1,37 @@
+# Environment variables
+.env
+
+# Project skills (Claude Code)
+# Rebuilt by the sync-claude-skills hook.
+.claude/skills/
+
+# Personal overrides (mise)
+mise.local.toml
+
+# Dependencies (Node.js)
+node_modules/
+
+# Compiled files (Python)
+__pycache__/
+
+# Working directory (Terraform)
+# The provider cache, the lock file terraform init writes, state, saved plans
+# and crash logs.
+.terraform/
+.terraform.lock.hcl
+*.tfstate
+*.tfstate.*
+.terraform.tfstate.lock.info
+*.tfplan
+tfplan
+crash.log
+crash.*.log
+
+# Variable definitions (Terraform)
+# They may hold an environment's values or secrets.
+*.tfvars
+*.tfvars.json
+
+# Script lock file (uv)
+# The uv-lock hook writes it.
+iceberg_table.py.lock

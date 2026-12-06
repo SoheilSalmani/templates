@@ -1,0 +1,113 @@
+[template]
+name = "terraform"
+weft-version = "0.1"
+description = "A Terraform repository for Tencent Cloud or Alibaba Cloud: the terraform-datalake template mounted at the root (on Tencent Cloud a COS bucket, and optionally a DLC engine with Iceberg tables; on Alibaba Cloud an OSS bucket, and optionally a MaxCompute project and a DLF catalog with Iceberg tables), Terraform pinned by mise, its ignores, a README with the credentials, the console steps and the init, plan and apply recipe on local state, and terraform init at setup and in each Paseo worktree. On base: the house editor, git, mise, Paseo, agent-instruction, skill and MCP configuration."
+extends = "../base"
+
+[[question]]
+id = "use_alicloud"
+kind = "bool"
+prompt = "Alibaba Cloud rather than Tencent Cloud?"
+description = "Provisions the data lake on Alibaba Cloud, an OSS bucket and optionally MaxCompute and DLF, instead of on Tencent Cloud, a COS bucket and optionally DLC. Switches the mounted Terraform's root, the README's credentials and the region's default."
+default = "False"
+
+[[question]]
+id = "bucket_name"
+kind = "string"
+prompt = "Bucket name"
+description = "The full bucket name. On Tencent Cloud it ends in the account's APPID (<name>-<appid>), as the COS API and S3 clients use it, and a precondition checks the suffix against the account the credentials belong to; on Alibaba Cloud it carries no suffix and must be free across every account. Becomes the default of the bucket_name variable."
+example = "demo-data-lake-1250000000"
+
+[[question]]
+id = "region"
+kind = "string"
+prompt = "Region"
+description = "Region of the bucket and every other resource, such as ap-guangzhou, ap-shanghai or ap-beijing on Tencent Cloud, or cn-shenzhen, cn-shanghai or cn-beijing on Alibaba Cloud; a bucket cannot change region once created. Alibaba Cloud defaults to cn-shenzhen because MaxCompute is not offered in cn-guangzhou and only reads buckets in its own region. Becomes the default of the region variable."
+example = "ap-guangzhou"
+default = "'cn-shenzhen' if use_alicloud else 'ap-guangzhou'"
+
+[[question]]
+id = "use_dlc"
+kind = "bool"
+prompt = "Create Iceberg tables with a DLC engine?"
+description = "Adds a pay-as-you-go DLC Spark SQL engine, billed only while it runs, and the DLC database and Iceberg tables it creates in the bucket. Terraform runs their DDL through scripts/dlc_sql.py, which needs python3 on the PATH. Asked on Tencent Cloud."
+default = "False"
+when = "not use_alicloud"
+
+[[question]]
+id = "dlc_database"
+kind = "string"
+prompt = "DLC database"
+description = "The DLC catalog database (the Glue database equivalent) holding the Iceberg tables, in lowercase letters, digits and underscores, starting with a letter; defaults to the bucket name without its APPID. Becomes the default of the dlc_database variable."
+example = "demo_data_lake"
+default = "'_'.join(bucket_name.split('-')[:-1])"
+when = "use_dlc"
+
+[[question]]
+id = "use_maxcompute"
+kind = "bool"
+prompt = "Create a MaxCompute project that reads the bucket?"
+description = "Adds a pay-as-you-go MaxCompute project with schemas, the warehouse dbt-maxcompute builds into, a RAM role limited to the bucket that MaxCompute assumes to read and write it through OSS external tables, and a README section on activating MaxCompute in the console and on who can use the project. Asked on Alibaba Cloud."
+default = "False"
+when = "use_alicloud"
+
+[[question]]
+id = "maxcompute_project"
+kind = "string"
+prompt = "MaxCompute project"
+description = "Name of the MaxCompute project, global across Alibaba Cloud accounts: 3 to 28 letters, digits and underscores, starting with a letter. Defaults to the bucket name with underscores for hyphens, cut to 28 characters. Becomes the default of the maxcompute_project_name variable."
+example = "demo_data_lake"
+default = "bucket_name.replace('-', '_')[:28]"
+when = "use_maxcompute"
+
+[[question]]
+id = "use_dlf"
+kind = "bool"
+prompt = "Create a DLF catalog with Iceberg tables?"
+description = "Adds a DLF catalog and the Iceberg tables of iceberg_tables.tf, which Terraform creates by running a script with uv; pins uv in mise.toml, writes the script's lock file before the first commit, and adds a README section on the console steps, the tables and depositing data. Asked on Alibaba Cloud."
+default = "False"
+when = "use_alicloud"
+
+[[question]]
+id = "dlf_catalog"
+kind = "string"
+prompt = "DLF catalog"
+description = "Name of the DLF catalog holding the Iceberg tables, which Iceberg clients pass as the warehouse: letters, digits and underscores, starting with a letter. Defaults to the bucket name with underscores for hyphens. Becomes the default of the dlf_catalog_name variable."
+example = "demo_data_lake"
+default = "bucket_name.replace('-', '_')"
+when = "use_dlf"
+
+[refine.project_name]
+description = "Human-facing name; becomes the README title."
+
+[refine.stack_skills]
+choices = []
+
+# The Terraform configuration is its own template, so a dbt project can mount
+# the same code under infrastructure/. Mounted at the root, it adds only .tf
+# files, scripts/ and modules/; this template's patches add the root files'
+# lines. Its two clouds' roots create the same files, so exactly one is on.
+[[include]]
+name = "infrastructure"
+template = "../terraform-datalake"
+path = ""
+
+[include.bind]
+use_tencentcloud = "not use_alicloud"
+use_alicloud = "use_alicloud"
+bucket_name = "bucket_name"
+region = "region"
+use_dlc = "use_dlc"
+dlc_database = "dlc_database"
+use_maxcompute = "use_maxcompute"
+maxcompute_project = "maxcompute_project"
+use_dlf = "use_dlf"
+dlf_catalog = "dlf_catalog"
+
+[[preset]]
+name = "with-dlc"
+file = "presets/with-dlc.toml"
+
+[[preset]]
+name = "with-alicloud"
+file = "presets/with-alicloud.toml"

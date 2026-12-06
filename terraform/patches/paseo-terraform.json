@@ -1,0 +1,32 @@
+{
+  "title": "Terraform in Paseo worktrees",
+  "description": "Appends terraform init to the Paseo worktree setup, after the mise step and through mise exec, so each worktree has the providers to validate the configuration; the state stays in the main checkout, where plan and apply run.",
+  "depends_on": [
+    "paseo"
+  ],
+  "ops": [
+    {
+      "op": "modify_file",
+      "path": "paseo.json",
+      "hunks": [
+        {
+          "context_before": [
+            "  \"worktree\": {",
+            "    \"setup\": ["
+          ],
+          "removed": [
+            "      \"mise trust -q && mise install -y\""
+          ],
+          "added": [
+            "      \"mise trust -q && mise install -y\",",
+            "      \"mise exec -- terraform init\""
+          ],
+          "context_after": [
+            "    ]",
+            "  }"
+          ]
+        }
+      ]
+    }
+  ]
+}

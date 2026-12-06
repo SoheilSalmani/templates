@@ -17,6 +17,13 @@ package-lock.yml
 # Packages (dbt)
 dbt_packages/
 
+# Anonymous user id, written next to profiles.yml (dbt)
+.user.yml
+
+# Database files (DuckDB)
+*.duckdb
+*.duckdb.wal
+
 # Personal overrides (mise)
 mise.local.toml
 
@@ -31,6 +38,19 @@ __pycache__/
 
 # Project folder (rope)
 .ropeproject/
+
+# Provider cache, lock file, state and saved plans, under infrastructure/ (Terraform)
+.terraform/
+.terraform.lock.hcl
+*.tfstate
+*.tfstate.*
+.terraform.tfstate.lock.info
+*.tfplan
+tfplan
+
+# Lock file of the Iceberg table script under infrastructure/, which the
+# uv-lock hook writes (uv)
+iceberg_table.py.lock
 
 # Lockfile (uv)
 uv.lock

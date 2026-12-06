@@ -1,0 +1,55 @@
+{
+  "title": "Alibaba Cloud credentials",
+  "description": "Rewrites the README for Alibaba Cloud: the resources it describes, and the AccessKey Terraform reads from ALIBABA_CLOUD_ACCESS_KEY_ID and ALIBABA_CLOUD_ACCESS_KEY_SECRET in place of Tencent Cloud's API key. The mounted Terraform switches to its Alibaba Cloud root through the include's bind.",
+  "depends_on": [
+    "terraform"
+  ],
+  "when": "use_alicloud",
+  "ops": [
+    {
+      "op": "modify_file",
+      "path": "README.md",
+      "hunks": [
+        {
+          "context_before": [
+            [
+              "# ",
+              {
+                "answer": "project_name"
+              }
+            ],
+            ""
+          ],
+          "removed": [
+            "Terraform for the project's Tencent Cloud resources, in the `.tf` files at the root.",
+            "",
+            "## Setup",
+            "",
+            "Terraform authenticates with the API key of a CAM user, which it reads from `TENCENTCLOUD_SECRET_ID` and `TENCENTCLOUD_SECRET_KEY`, plus `TENCENTCLOUD_SECURITY_TOKEN` for temporary STS credentials. Export them, or put them in `mise.local.toml`, which git ignores:",
+            "",
+            "```toml",
+            "[env]",
+            "TENCENTCLOUD_SECRET_ID = \"...\"",
+            "TENCENTCLOUD_SECRET_KEY = \"...\""
+          ],
+          "added": [
+            "Terraform for the project's Alibaba Cloud resources, in the `.tf` files at the root.",
+            "",
+            "## Setup",
+            "",
+            "Terraform authenticates with the AccessKey of a RAM user, which it reads from `ALIBABA_CLOUD_ACCESS_KEY_ID` and `ALIBABA_CLOUD_ACCESS_KEY_SECRET`, plus `ALIBABA_CLOUD_SECURITY_TOKEN` for temporary STS credentials. Export them, or put them in `mise.local.toml`, which git ignores:",
+            "",
+            "```toml",
+            "[env]",
+            "ALIBABA_CLOUD_ACCESS_KEY_ID = \"...\"",
+            "ALIBABA_CLOUD_ACCESS_KEY_SECRET = \"...\""
+          ],
+          "context_after": [
+            "```",
+            ""
+          ]
+        }
+      ]
+    }
+  ]
+}

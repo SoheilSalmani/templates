@@ -1,0 +1,31 @@
+# Environment variables
+.env
+
+# Personal overrides (mise)
+mise.local.toml
+
+# Compiled files (Python)
+__pycache__/
+
+# Working directory (Terraform)
+# The provider cache, the lock file terraform init writes, state, saved plans
+# and crash logs.
+.terraform/
+.terraform.lock.hcl
+*.tfstate
+*.tfstate.*
+.terraform.tfstate.lock.info
+*.tfplan
+tfplan
+crash.log
+crash.*.log
+
+# Variable definitions (Terraform)
+# They may hold an environment's values or secrets.
+*.tfvars
+*.tfvars.json
+
+# Script lock file (uv)
+# uv lock --script writes it, and a setup hook of the mounting template
+# regenerates it.
+iceberg_table.py.lock

@@ -1,7 +1,7 @@
 [template]
 name = "dbt"
 weft-version = "0.1"
-description = "A dbt project on uv-managed Python 3.13 with dbt_utils and SQLFluff rules for dbt lint, the house Agent Skills including the dbt ones, an opinionated mise toolchain (Node 24, uv), and optionally Lightdash: its CLI pinned by mise, its MCP server and its Agent Skills."
+description = "A dbt project on uv-managed Python 3.13 with dbt_utils and SQLFluff rules for dbt lint, the house Agent Skills including the dbt ones, an opinionated mise toolchain (Node 24, uv), and optionally Lightdash: its CLI pinned by mise, its MCP server and its Agent Skills. Without Lightdash it can instead run the models on DuckDB against a Tencent Cloud COS bucket, and own that bucket's Terraform under infrastructure/, or on MaxCompute against an Alibaba Cloud OSS bucket, on dbt Core 1.11 with dbt-external-tables in place of dbt_utils."
 extends = "../base"
 
 [[question]]
@@ -34,9 +34,107 @@ example = "https://eu1.lightdash.cloud"
 default = "'https://app.lightdash.cloud'"
 when = "use_lightdash"
 
+[[question]]
+id = "use_tencentcloud"
+kind = "bool"
+prompt = "Run the models on DuckDB against a Tencent Cloud COS bucket?"
+description = "Adds a profiles.yml where DuckDB, with its httpfs and parquet extensions, runs the SQL and reads and writes a COS bucket through its S3-compatible API, with the API key from TENCENTCLOUD_SECRET_ID and TENCENTCLOUD_SECRET_KEY in the environment; gitignores the DuckDB files, and adds a README section on the credentials and on using the bucket. Lightdash reads DuckDB only through MotherDuck or DuckLake, never a local DuckDB file, so this is asked only without Lightdash."
+default = "False"
+when = "not use_lightdash"
+
+[[question]]
+id = "cos_bucket"
+kind = "string"
+prompt = "COS bucket name"
+description = "The full name of the bucket the models read and write, ending in the account's APPID (<name>-<appid>). Goes into the README's examples and, when the project owns its infrastructure, into the Terraform that creates the bucket. Asked with Tencent Cloud."
+example = "demo-data-lake-1250000000"
+default = "''"
+when = "use_tencentcloud"
+
+[[question]]
+id = "cos_region"
+kind = "string"
+prompt = "COS region"
+description = "The bucket's Tencent Cloud region, such as ap-guangzhou: profiles.yml builds the COS endpoint from it, and the Terraform under infrastructure/ creates the bucket there. Asked with Tencent Cloud."
+example = "ap-guangzhou"
+default = "'ap-guangzhou'"
+when = "use_tencentcloud"
+
+[[question]]
+id = "use_alicloud"
+kind = "bool"
+prompt = "Run the models on MaxCompute against an Alibaba Cloud OSS bucket?"
+description = "Adds a profiles.yml for dbt-maxcompute, with the credentials from ALIBABA_CLOUD_ACCESS_KEY_ID and ALIBABA_CLOUD_ACCESS_KEY_SECRET through the default credential chain, and dbt-external-tables with MaxCompute macros that read the bucket's files through OSS external tables. dbt 2.0 has no MaxCompute adapter, so the project runs dbt Core 1.11 and drops dbt_utils, which does not support MaxCompute, and +static_analysis, which only dbt 2.0 reads; README sections cover the setup and reading the bucket. Lightdash cannot connect to MaxCompute, so this is asked only without Lightdash or Tencent Cloud."
+default = "False"
+when = "not use_lightdash and not use_tencentcloud"
+
+[[question]]
+id = "oss_bucket"
+kind = "string"
+prompt = "OSS bucket name"
+description = "The bucket whose files the models read through MaxCompute external tables. dbt_project.yml builds the external tables' OSS location from it, the README's examples name it, and, when the project owns its infrastructure, the Terraform under infrastructure/ creates it. Asked with Alibaba Cloud."
+example = "demo-data-lake"
+default = "''"
+when = "use_alicloud"
+
+[[question]]
+id = "oss_region"
+kind = "string"
+prompt = "Alibaba Cloud region"
+description = "Region of the bucket and the MaxCompute project, such as cn-shenzhen: MaxCompute only reads buckets in its own region, and is not offered in cn-guangzhou. profiles.yml builds the MaxCompute endpoint from it and dbt_project.yml the bucket's internal OSS endpoint. Asked with Alibaba Cloud."
+example = "cn-shenzhen"
+default = "'cn-shenzhen'"
+when = "use_alicloud"
+
+[[question]]
+id = "maxcompute_project"
+kind = "string"
+prompt = "MaxCompute project"
+description = "The MaxCompute project the models build into, the project of profiles.yml: 3 to 28 letters, digits and underscores, starting with a letter. Defaults to the bucket name with underscores for hyphens, cut to 28 characters. Asked with Alibaba Cloud."
+example = "demo_data_lake"
+default = "oss_bucket.replace('-', '_')[:28]"
+when = "use_alicloud"
+
+[[question]]
+id = "use_infrastructure"
+kind = "bool"
+prompt = "Keep the bucket's Terraform in this repository, under infrastructure/?"
+description = "Mounts the terraform-datalake template under infrastructure/ for the chosen cloud, which creates the bucket named by cos_bucket in cos_region on Tencent Cloud, or the bucket named by oss_bucket in oss_region and the MaxCompute project on Alibaba Cloud, and adds Terraform pinned by mise, its ignores, a README section, and terraform init at setup and in each Paseo worktree. Leave it off when the bucket is created elsewhere. Asked with Tencent Cloud or Alibaba Cloud."
+default = "False"
+when = "use_tencentcloud or use_alicloud"
+
 [refine.project_name]
 description = "Human-facing name; its snake_case slug names the dbt project and the Python package."
 
 [refine.stack_skills]
 choices = ["dbt", "lightdash"]
 default = "['dbt']"
+
+# The bucket's Terraform, mounted with use_infrastructure: the child's two
+# roots are gated on the bound use_tencentcloud and use_alicloud, so nothing
+# renders under infrastructure/ while it is off, and the cloud the models run on
+# picks the root. On Alibaba Cloud the models need the MaxCompute project, so
+# the mount always creates it. The patches that add Terraform's lines to the
+# root files are gated on use_infrastructure themselves rather than depending
+# on the child's nodes: a project scaffolded before this include existed has no
+# instance of it, and weft update fails on a patch that depends on one.
+[[include]]
+name = "infrastructure"
+template = "../terraform-datalake"
+path = "infrastructure"
+
+[include.bind]
+use_tencentcloud = "use_infrastructure and use_tencentcloud"
+use_alicloud = "use_infrastructure and use_alicloud"
+bucket_name = "oss_bucket if use_alicloud else cos_bucket"
+region = "oss_region if use_alicloud else cos_region"
+use_maxcompute = "use_alicloud"
+maxcompute_project = "maxcompute_project"
+
+[[preset]]
+name = "with-tencentcloud"
+file = "presets/with-tencentcloud.toml"
+
+[[preset]]
+name = "with-alicloud"
+file = "presets/with-alicloud.toml"

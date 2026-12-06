@@ -1,0 +1,27 @@
+{
+  "title": "Terraform via mise",
+  "description": "Pins Terraform 1.16 in mise.toml next to uv, so mise install provides the terraform that inits, plans and applies infrastructure/.",
+  "depends_on": [
+    "mise-uv"
+  ],
+  "when": "use_infrastructure",
+  "ops": [
+    {
+      "op": "modify_file",
+      "path": "mise.toml",
+      "hunks": [
+        {
+          "context_before": [
+            "node = \"24\"",
+            "uv = \"0.12\""
+          ],
+          "removed": [],
+          "added": [
+            "terraform = \"1.16\""
+          ],
+          "context_after": []
+        }
+      ]
+    }
+  ]
+}

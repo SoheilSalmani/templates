@@ -1,0 +1,134 @@
+{
+  "title": "DuckDB on Tencent Cloud COS",
+  "description": "Adds a profiles.yml in which DuckDB, with its httpfs and parquet extensions, runs the SQL and reads and writes the COS bucket through its S3-compatible API, with an S3 secret built from TENCENTCLOUD_SECRET_ID and TENCENTCLOUD_SECRET_KEY and the region's COS endpoint in virtual-host style. The region is written into the profile rather than mise's [env], so the profile works when mise.toml is kept out of git; the DuckDB files and dbt's .user.yml are gitignored, and base's README gains the credentials and how to read and write the bucket.",
+  "depends_on": [
+    "dbt"
+  ],
+  "when": "use_tencentcloud",
+  "ops": [
+    {
+      "op": "modify_file",
+      "path": ".gitignore",
+      "hunks": [
+        {
+          "context_before": [
+            "dbt_packages/",
+            ""
+          ],
+          "removed": [],
+          "added": [
+            "# Anonymous user id, written next to profiles.yml (dbt)",
+            ".user.yml",
+            "",
+            "# Database files (DuckDB)",
+            "*.duckdb",
+            "*.duckdb.wal",
+            ""
+          ],
+          "context_after": [
+            "# Thumbnail cache (File Explorer)",
+            "Thumbs.db"
+          ]
+        }
+      ]
+    },
+    {
+      "op": "modify_file",
+      "path": "README.md",
+      "hunks": [
+        {
+          "context_before": [],
+          "removed": [],
+          "added": [
+            "",
+            "## Tencent Cloud",
+            "",
+            [
+              "DuckDB runs the SQL and reads and writes the COS bucket `",
+              {
+                "answer": "cos_bucket"
+              },
+              "` (`",
+              {
+                "answer": "cos_region"
+              },
+              "`) through its S3-compatible API. `profiles.yml` takes the API key from `TENCENTCLOUD_SECRET_ID` and `TENCENTCLOUD_SECRET_KEY`: export them, or put them in `mise.local.toml`, which git ignores:"
+            ],
+            "",
+            "```toml",
+            "[env]",
+            "TENCENTCLOUD_SECRET_ID = \"...\"",
+            "TENCENTCLOUD_SECRET_KEY = \"...\"",
+            "```",
+            "",
+            "`uv run dbt debug` should then end with `All checks passed!`.",
+            "",
+            "## Using the bucket",
+            "",
+            [
+              "- Source: `select * from read_parquet('s3://",
+              {
+                "answer": "cos_bucket"
+              },
+              "/raw/orders/*.parquet')`"
+            ],
+            "- Model written to COS:",
+            "",
+            "  ```sql",
+            [
+              "  {{ config(materialized='external', location='s3://",
+              {
+                "answer": "cos_bucket"
+              },
+              "/marts/orders.parquet') }}"
+            ],
+            "  ```"
+          ],
+          "context_after": []
+        }
+      ]
+    },
+    {
+      "op": "create_file",
+      "path": "profiles.yml",
+      "content": [
+        "# DuckDB runs the SQL locally; COS is reached through its S3-compatible API.",
+        "# Read sources with read_parquet('s3://<bucket>/...') and write models to the",
+        "# bucket with materialized='external' and location='s3://<bucket>/...'.",
+        [
+          {
+            "answer": "profile_name"
+          },
+          ":"
+        ],
+        "  target: dev",
+        "  outputs:",
+        "    dev:",
+        "      type: duckdb",
+        "      path: \"{{ env_var('DBT_DUCKDB_PATH', 'dev.duckdb') }}\"",
+        "      threads: 4",
+        "      extensions: [httpfs, parquet]",
+        "      secrets:",
+        "        - type: s3",
+        "          key_id: \"{{ env_var('TENCENTCLOUD_SECRET_ID') }}\"",
+        "          secret: \"{{ env_var('TENCENTCLOUD_SECRET_KEY') }}\"",
+        [
+          "          region: \"",
+          {
+            "answer": "cos_region"
+          },
+          "\""
+        ],
+        [
+          "          endpoint: \"cos.",
+          {
+            "answer": "cos_region"
+          },
+          ".myqcloud.com\""
+        ],
+        "          url_style: vhost"
+      ],
+      "mode": 420
+    }
+  ]
+}
