@@ -28,7 +28,7 @@ default = "True"
 id = "use_dbt_lineage"
 kind = "bool"
 prompt = "Draw dbt lineage graphs?"
-description = "Adds `dbt` fences: a lineage written as `stg_orders -> fct_orders (incremental)`, drawn with dbt's node kinds, layers and materializations, whose versions animate a change to the project: models added, removed, renamed, re-materialized or moved in the lineage. Asked when React Flow is on."
+description = "Adds `dbt` fences: a lineage written as `stg_orders -> fct_orders (incremental)`, drawn with dbt's node kinds, layers and materializations, whose versions animate a change to the project: models added, removed, renamed, re-materialized, deprecated or moved in the lineage. Asked when React Flow is on."
 default = "False"
 when = "use_react_flow"
 
