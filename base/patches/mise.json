@@ -28,10 +28,11 @@
       "phase": "post",
       "effect": "setup",
       "label": "Install the pinned toolchain",
-      "description": "Trusts mise.toml and installs every tool it pins. Idempotent; re-runs when mise.toml changes.",
+      "description": "Trusts the project's mise configuration and installs every tool it pins, in mise.toml and in the files of .config/mise/conf.d/. Idempotent; re-runs when any of them changes.",
       "action": "mise trust -q && mise install -y",
       "inputs": [
-        "glob:mise.toml"
+        "glob:mise.toml",
+        "glob:.config/mise/conf.d/*.toml"
       ]
     }
   ]

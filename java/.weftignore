@@ -18,6 +18,8 @@ build/
 *.class
 
 # Personal overrides (mise)
+.miserc.local.toml
+mise.*.local.toml
 mise.local.toml
 
 # Dependencies (Node.js)

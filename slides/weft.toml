@@ -53,7 +53,7 @@ description = "Human-facing name; becomes the deck's title, the README title and
 example = "Demo Talk"
 
 [refine.commit_mise]
-description = "When false, mise.toml is gitignored like mise.local.toml and copied into every new git worktree, and the README leaves out its mise install step. The GitHub workflows install the toolchain from the committed mise.toml, so they are only offered when it is committed. Any false commit_* answer also gitignores paseo.json and .weft/."
+description = "When false, mise.toml, .miserc.toml and .config/mise/ are gitignored like mise.local.toml and copied into every new git worktree, and the README leaves out its mise install step. The GitHub workflows install the toolchain from the committed mise.toml, so they are only offered when it is committed. Any false commit_* answer also gitignores paseo.json and .weft/."
 
 [refine.stack_skills]
 choices = ["slides"]

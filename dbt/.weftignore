@@ -25,6 +25,8 @@ dbt_packages/
 *.duckdb.wal
 
 # Personal overrides (mise)
+.miserc.local.toml
+mise.*.local.toml
 mise.local.toml
 
 # Dependencies (Node.js)

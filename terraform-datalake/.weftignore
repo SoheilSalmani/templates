@@ -2,6 +2,8 @@
 .env
 
 # Personal overrides (mise)
+.miserc.local.toml
+mise.*.local.toml
 mise.local.toml
 
 # Compiled files (Python)
