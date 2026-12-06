@@ -1,0 +1,31 @@
+{
+  "title": "Paseo check script",
+  "description": "Adds a Paseo check script that runs terraform validate through mise exec, the check the README sets for worktrees.",
+  "depends_on": [
+    "paseo",
+    "paseo-terraform"
+  ],
+  "ops": [
+    {
+      "op": "modify_file",
+      "path": "paseo.json",
+      "hunks": [
+        {
+          "context_before": [
+            "{"
+          ],
+          "removed": [],
+          "added": [
+            "  \"scripts\": {",
+            "    \"check\": { \"command\": \"mise exec -- terraform validate\" }",
+            "  },"
+          ],
+          "context_after": [
+            "  \"worktree\": {",
+            "    \"setup\": ["
+          ]
+        }
+      ]
+    }
+  ]
+}

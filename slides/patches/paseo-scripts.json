@@ -1,0 +1,33 @@
+{
+  "title": "Paseo check and dev scripts",
+  "description": "Adds Paseo scripts that run pnpm check and serve the deck with pnpm dev on the port Paseo assigns to the worktree.",
+  "depends_on": [
+    "paseo",
+    "mise-pnpm",
+    "export"
+  ],
+  "ops": [
+    {
+      "op": "modify_file",
+      "path": "paseo.json",
+      "hunks": [
+        {
+          "context_before": [
+            "{"
+          ],
+          "removed": [],
+          "added": [
+            "  \"scripts\": {",
+            "    \"check\": { \"command\": \"mise exec -- pnpm check\" },",
+            "    \"dev\": { \"type\": \"service\", \"command\": \"mise exec -- pnpm dev --host $HOST --port $PASEO_PORT --strictPort\" }",
+            "  },"
+          ],
+          "context_after": [
+            "  \"worktree\": {",
+            "    \"setup\": ["
+          ]
+        }
+      ]
+    }
+  ]
+}

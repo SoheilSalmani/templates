@@ -1,0 +1,32 @@
+{
+  "title": "Paseo lint script",
+  "description": "Adds a Paseo check script that runs dbt lint against the project's .sqlfluff through mise exec. It is off with Alibaba Cloud, where dbt Core 1.11 has no dbt lint and the project installs no SQLFluff.",
+  "depends_on": [
+    "paseo",
+    "linter"
+  ],
+  "when": "not use_alicloud",
+  "ops": [
+    {
+      "op": "modify_file",
+      "path": "paseo.json",
+      "hunks": [
+        {
+          "context_before": [
+            "{"
+          ],
+          "removed": [],
+          "added": [
+            "  \"scripts\": {",
+            "    \"check\": { \"command\": \"mise exec -- uv run dbt lint\" }",
+            "  },"
+          ],
+          "context_after": [
+            "  \"worktree\": {",
+            "    \"setup\": ["
+          ]
+        }
+      ]
+    }
+  ]
+}

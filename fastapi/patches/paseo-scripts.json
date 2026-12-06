@@ -1,0 +1,31 @@
+{
+  "title": "Paseo dev server script",
+  "description": "Adds a Paseo service that runs the FastAPI dev server on the worktree's assigned port and host.",
+  "depends_on": [
+    "paseo",
+    "fastapi"
+  ],
+  "ops": [
+    {
+      "op": "modify_file",
+      "path": "paseo.json",
+      "hunks": [
+        {
+          "context_before": [
+            "{"
+          ],
+          "removed": [],
+          "added": [
+            "  \"scripts\": {",
+            "    \"dev\": { \"type\": \"service\", \"command\": \"mise exec -- uv run fastapi dev main.py --host $HOST --port $PASEO_PORT\" }",
+            "  },"
+          ],
+          "context_after": [
+            "  \"worktree\": {",
+            "    \"setup\": ["
+          ]
+        }
+      ]
+    }
+  ]
+}
