@@ -36,7 +36,7 @@ when = "use_react_flow"
 id = "use_scorecard"
 kind = "bool"
 prompt = "Score options against criteria?"
-description = "Adds `<Criteria>`, `<Score>`, `<Assessment>` with a `<Verdict>` card per product, and `<Recap>`: products and their editions marked out of 3 on numbered criteria, drawn as dots. The marks live in `src/scorecard.tsx`, apart from the components, so every slide reads the same mark and one left out is a type error."
+description = "Adds `<Criteria>`, `<Score>`, `<Assessment>` with a `<Verdict>` card per product, `<Recap>`, and `<Summary>`, each edition's total beside facts such as its price: products and their editions marked out of 3 on numbered criteria, drawn as dots. The marks and facts live in `src/scorecard.tsx`, apart from the components, so every slide reads the same mark and one left out is a type error."
 default = "False"
 
 [[question]]
