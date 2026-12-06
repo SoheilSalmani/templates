@@ -1,0 +1,38 @@
+{
+  "title": "Inconsolata font",
+  "description": "Adds Inconsolata as the monospace font: a next/font module in the ui package, loaded from Google Fonts by next/font/google, re-exported by fonts/next.ts so the root layout sets its --font-inconsolata variable.",
+  "depends_on": [
+    "fonts"
+  ],
+  "when": "font_mono == 'inconsolata'",
+  "ops": [
+    {
+      "op": "create_file",
+      "path": "packages/ui/src/fonts/inconsolata.ts",
+      "content": [
+        "import { Inconsolata } from \"next/font/google\";",
+        "",
+        "export const inconsolata = Inconsolata({",
+        "  variable: \"--font-inconsolata\",",
+        "  subsets: [\"latin\"],",
+        "});"
+      ],
+      "mode": 420
+    },
+    {
+      "op": "fill_slot",
+      "path": "packages/ui/src/fonts/next.ts",
+      "slot": "entries",
+      "key": "font-inconsolata",
+      "lines": [
+        [
+          "export { inconsolata } from \"@",
+          {
+            "answer": "package_name"
+          },
+          "/ui/fonts/inconsolata\";"
+        ]
+      ]
+    }
+  ]
+}

@@ -1,0 +1,135 @@
+{
+  "title": "FastAPI backend",
+  "description": "Adds apps/api, a FastAPI service on Python 3.12 managed by uv with ruff, whose package.json lets turbo dev, lint and format run it next to the web app, and a rewrite that sends the web app's /api/* to it on port 8000 in development.",
+  "depends_on": [
+    "nextjs"
+  ],
+  "when": "use_fastapi",
+  "ops": [
+    {
+      "op": "fill_slot",
+      "path": "apps/web/next.config.ts",
+      "slot": "entries",
+      "key": "fastapi",
+      "lines": [
+        "  rewrites: async () => {",
+        "    return [",
+        "      {",
+        "        source: \"/api/:path*\",",
+        "        destination:",
+        "          process.env.NODE_ENV === \"development\"",
+        "            ? \"http://127.0.0.1:8000/:path*\"",
+        "            : \"/api/\",",
+        "      },",
+        "    ];",
+        "  },"
+      ]
+    },
+    {
+      "op": "create_file",
+      "path": "apps/api/.python-version",
+      "content": [
+        "3.12"
+      ],
+      "mode": 420
+    },
+    {
+      "op": "create_file",
+      "path": "apps/api/main.py",
+      "content": [
+        "from fastapi import FastAPI",
+        "",
+        "app = FastAPI()",
+        "",
+        "",
+        "@app.get(\"/\")",
+        "def read_root():",
+        "    return {\"Hello\": \"World\"}",
+        "",
+        "",
+        "@app.get(\"/items/{item_id}\")",
+        "def read_item(item_id: int, q: str | None = None):",
+        "    return {\"item_id\": item_id, \"q\": q}"
+      ],
+      "mode": 420
+    },
+    {
+      "op": "create_file",
+      "path": "apps/api/package.json",
+      "content": [
+        "{",
+        [
+          "  \"name\": \"@",
+          {
+            "answer": "package_name"
+          },
+          "/api\","
+        ],
+        "  \"version\": \"0.1.0\",",
+        "  \"private\": true,",
+        "  \"scripts\": {",
+        "    \"dev\": \"uv run uvicorn main:app --reload\",",
+        "    \"format\": \"uv run ruff format\",",
+        "    \"lint\": \"uv run ruff check\"",
+        "  }",
+        "}"
+      ],
+      "mode": 420
+    },
+    {
+      "op": "create_file",
+      "path": "apps/api/pyproject.toml",
+      "content": [
+        "[project]",
+        [
+          "name = \"",
+          {
+            "answer": "package_name"
+          },
+          "-api\""
+        ],
+        "version = \"0.1.0\"",
+        "description = \"Add your description here.\"",
+        "readme = \"README.md\"",
+        "requires-python = \">=3.12\"",
+        "dependencies = [",
+        "    \"fastapi[standard]>=0.118.0\",",
+        "    \"uvicorn>=0.37.0\",",
+        "]",
+        "",
+        "[dependency-groups]",
+        "dev = [",
+        "    \"ruff>=0.14.10\",",
+        "]"
+      ],
+      "mode": 420
+    }
+  ],
+  "hooks": [
+    {
+      "id": "verify-uv",
+      "phase": "pre",
+      "effect": "check",
+      "label": "Verify uv is installed",
+      "action": "command -v uv"
+    },
+    {
+      "id": "uv-sync",
+      "phase": "post",
+      "effect": "setup",
+      "label": "Lock and sync the backend's Python environment",
+      "description": "Locks and syncs apps/api with uv. Idempotent; re-runs when its pyproject.toml changes.",
+      "action": "cd apps/api && uv lock && uv sync",
+      "after": [
+        "mise-install"
+      ],
+      "before": [
+        "pnpm-format",
+        "git-commit"
+      ],
+      "inputs": [
+        "glob:apps/api/pyproject.toml"
+      ]
+    }
+  ]
+}

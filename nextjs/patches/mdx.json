@@ -1,0 +1,165 @@
+{
+  "title": "MDX pages",
+  "description": "Adds @next/mdx with GitHub-flavoured Markdown, so routes can be page.mdx files rendered through mdx-components.tsx, and mdxlint with the Markdown style guide preset, which the web app's format and lint scripts run next to ESLint.",
+  "depends_on": [
+    "nextjs"
+  ],
+  "when": "use_mdx",
+  "ops": [
+    {
+      "op": "modify_file",
+      "path": "apps/web/next.config.ts",
+      "hunks": [
+        {
+          "context_before": [],
+          "removed": [],
+          "added": [
+            "import createMDX from \"@next/mdx\";"
+          ],
+          "context_after": [
+            "import type { NextConfig } from \"next\";",
+            ""
+          ]
+        },
+        {
+          "context_before": [
+            "};",
+            ""
+          ],
+          "removed": [
+            "export default nextConfig;"
+          ],
+          "added": [
+            "const withMDX = createMDX({",
+            "  options: {",
+            "    remarkPlugins: [\"remark-gfm\"],",
+            "    rehypePlugins: [],",
+            "  },",
+            "});",
+            "",
+            "export default withMDX(nextConfig);"
+          ],
+          "context_after": []
+        }
+      ]
+    },
+    {
+      "op": "fill_slot",
+      "path": "apps/web/next.config.ts",
+      "slot": "entries",
+      "key": "mdx",
+      "lines": [
+        "  pageExtensions: [\"js\", \"jsx\", \"ts\", \"tsx\", \"md\", \"mdx\"],"
+      ]
+    },
+    {
+      "op": "modify_file",
+      "path": "apps/web/package.json",
+      "hunks": [
+        {
+          "context_before": [
+            "  \"private\": true,",
+            "  \"scripts\": {"
+          ],
+          "removed": [
+            "    \"dev\": \"next dev --turbopack\",",
+            "    \"eslint:fix\": \"eslint --fix\",",
+            "    \"eslint:lint\": \"eslint\",",
+            "    \"build\": \"next build --turbopack\",",
+            "    \"format\": \"pnpm run eslint:fix\",",
+            "    \"lint\": \"pnpm run eslint:lint\","
+          ],
+          "added": [
+            "    \"mdxlint:format\": \"mdxlint . --output --silent\",",
+            "    \"mdxlint:lint\": \"mdxlint . --frail\",",
+            "    \"dev\": \"next dev --turbopack\",",
+            "    \"eslint:fix\": \"eslint --fix\",",
+            "    \"eslint:lint\": \"eslint\",",
+            "    \"build\": \"next build --turbopack\",",
+            "    \"format\": \"concurrently 'pnpm run mdxlint:format'&& pnpm run eslint:fix\",",
+            "    \"lint\": \"concurrently 'pnpm run eslint:lint' 'pnpm run mdxlint:lint'\","
+          ],
+          "context_after": [
+            "    \"start\": \"next start\",",
+            "    \"screenshot\": \"screenshot / -o public/screenshots/\""
+          ]
+        },
+        {
+          "context_before": [
+            "    \"@testing-library/dom\": \"^10.4.1\",",
+            "    \"@testing-library/react\": \"^16.3.2\","
+          ],
+          "removed": [],
+          "added": [
+            "    \"@types/mdx\": \"^2.0.13\","
+          ],
+          "context_after": [
+            "    \"@types/node\": \"^25.5.2\",",
+            "    \"@types/react\": \"^19.2.14\","
+          ]
+        },
+        {
+          "context_before": [
+            "    \"concurrently\": \"^9.2.1\",",
+            "    \"eslint\": \"^10.1.0\","
+          ],
+          "removed": [],
+          "added": [
+            "    \"mdxlint\": \"^1.0.0\",",
+            "    \"remark-lint-file-extension\": \"^3.0.1\",",
+            "    \"remark-preset-lint-markdown-style-guide\": \"^6.0.1\","
+          ],
+          "context_after": [
+            "    \"tailwindcss\": \"^4.2.2\",",
+            "    \"typescript\": \"^6.0.2\","
+          ]
+        }
+      ]
+    },
+    {
+      "op": "fill_slot",
+      "path": "apps/web/package.json",
+      "slot": "entries",
+      "key": "mdx",
+      "lines": [
+        "    \"@mdx-js/loader\": \"^3.1.1\",",
+        "    \"@mdx-js/react\": \"^3.1.1\",",
+        "    \"@next/mdx\": \"^16.2.2\",",
+        "    \"remark-gfm\": \"^4.0.1\""
+      ]
+    },
+    {
+      "op": "create_file",
+      "path": "apps/web/.mdxlintrc.mjs",
+      "content": [
+        "import { defineConfig } from \"mdxlint\";",
+        "",
+        "export default defineConfig({",
+        "  settings: {",
+        "    bullet: \"-\",",
+        "  },",
+        "  plugins: [",
+        "    \"remark-gfm\",",
+        "    \"remark-preset-lint-markdown-style-guide\",",
+        "    [\"remark-lint-file-extension\", [\"md\", \"mdx\"]],",
+        "  ],",
+        "});"
+      ],
+      "mode": 420
+    },
+    {
+      "op": "create_file",
+      "path": "apps/web/mdx-components.tsx",
+      "content": [
+        "import type { MDXComponents } from \"mdx/types\";",
+        "",
+        "const components: MDXComponents = {};",
+        "",
+        "export function useMDXComponents(): MDXComponents {",
+        "  return components;",
+        "}"
+      ],
+      "mode": 420
+    }
+  ]
+}

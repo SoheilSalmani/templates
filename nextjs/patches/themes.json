@@ -1,0 +1,93 @@
+{
+  "title": "Light and dark themes",
+  "description": "Wraps the web app in next-themes, which puts the dark class on the html element that the design tokens already style, starting from the default theme answered and following the system when asked to.",
+  "depends_on": [
+    "nextjs"
+  ],
+  "when": "use_themes",
+  "ops": [
+    {
+      "op": "modify_file",
+      "path": "apps/web/app/layout.tsx",
+      "hunks": [
+        {
+          "context_before": [
+            "import \"@/app/globals.css\";"
+          ],
+          "removed": [],
+          "added": [
+            "import { Providers } from \"@/components/providers\";"
+          ],
+          "context_after": [
+            [
+              "import * as fonts from \"@",
+              {
+                "answer": "package_name"
+              },
+              "/ui/fonts/next\";"
+            ],
+            "import type { Metadata } from \"next\";"
+          ]
+        },
+        {
+          "context_before": [
+            "    <html lang=\"en\" suppressHydrationWarning>",
+            "      <head />"
+          ],
+          "removed": [
+            "      <body className={`${fontVariables} antialiased`}>{children}</body>"
+          ],
+          "added": [
+            "      <body className={`${fontVariables} antialiased`}>",
+            "        <Providers>{children}</Providers>",
+            "      </body>"
+          ],
+          "context_after": [
+            "    </html>",
+            "  );"
+          ]
+        }
+      ]
+    },
+    {
+      "op": "fill_slot",
+      "path": "apps/web/package.json",
+      "slot": "entries",
+      "key": "themes",
+      "lines": [
+        "    \"next-themes\": \"^0.4.6\""
+      ]
+    },
+    {
+      "op": "create_file",
+      "path": "apps/web/components/providers.tsx",
+      "content": [
+        "\"use client\";",
+        "",
+        "import { ThemeProvider as NextThemesProvider } from \"next-themes\";",
+        "import * as React from \"react\";",
+        "",
+        "export function Providers({ children }: { children: React.ReactNode }) {",
+        "  return (",
+        "    <NextThemesProvider",
+        "      attribute=\"class\"",
+        [
+          "      defaultTheme=\"",
+          {
+            "answer": "default_theme"
+          },
+          "\""
+        ],
+        "      enableSystem",
+        "      disableTransitionOnChange",
+        "      enableColorScheme",
+        "    >",
+        "      {children}",
+        "    </NextThemesProvider>",
+        "  );",
+        "}"
+      ],
+      "mode": 420
+    }
+  ]
+}

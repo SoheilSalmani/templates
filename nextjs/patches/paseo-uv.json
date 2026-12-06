@@ -1,0 +1,33 @@
+{
+  "title": "uv sync in Paseo worktrees",
+  "description": "Appends uv sync of apps/api to the Paseo worktree setup, after pnpm install and through mise exec, so each worktree starts with the backend's Python environment synced from uv.lock, since .venv is gitignored.",
+  "depends_on": [
+    "paseo-pnpm"
+  ],
+  "when": "use_fastapi",
+  "ops": [
+    {
+      "op": "modify_file",
+      "path": "paseo.json",
+      "hunks": [
+        {
+          "context_before": [
+            "    \"setup\": [",
+            "      \"mise trust -q && mise install -y\","
+          ],
+          "removed": [
+            "      \"mise exec -- pnpm install\""
+          ],
+          "added": [
+            "      \"mise exec -- pnpm install\",",
+            "      \"mise exec -- uv sync --directory apps/api\""
+          ],
+          "context_after": [
+            "    ]",
+            "  }"
+          ]
+        }
+      ]
+    }
+  ]
+}

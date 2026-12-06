@@ -1,0 +1,199 @@
+{
+  "title": "Email verification",
+  "description": "Sends Better Auth's verification email through Resend with the React Email template, on sign-up and sign-in, and turns on email and password sign-in that requires a verified address; the auth package's .env gets RESEND_API_KEY.",
+  "depends_on": [
+    "better-auth",
+    "resend"
+  ],
+  "when": "use_better_auth and use_resend",
+  "ops": [
+    {
+      "op": "modify_file",
+      "path": "packages/auth/.env",
+      "hunks": [
+        {
+          "context_before": [
+            "GITHUB_CLIENT_ID=\"\"",
+            "GITHUB_CLIENT_SECRET=\"\""
+          ],
+          "removed": [],
+          "added": [
+            "",
+            "# API key (Resend)",
+            [
+              "RESEND_API_KEY=\"",
+              {
+                "answer": "resend_api_key"
+              },
+              "\""
+            ]
+          ],
+          "context_after": []
+        }
+      ]
+    },
+    {
+      "op": "modify_file",
+      "path": "packages/auth/.env.example",
+      "hunks": [
+        {
+          "context_before": [
+            "GITHUB_CLIENT_ID=\"\"",
+            "GITHUB_CLIENT_SECRET=\"\""
+          ],
+          "removed": [],
+          "added": [
+            "",
+            "# API key (Resend)",
+            "RESEND_API_KEY=\"\""
+          ],
+          "context_after": []
+        }
+      ]
+    },
+    {
+      "op": "modify_file",
+      "path": "packages/auth/package.json",
+      "hunks": [
+        {
+          "context_before": [
+            "  \"dependencies\": {",
+            [
+              "    \"@",
+              {
+                "answer": "package_name"
+              },
+              "/database\": \"workspace:*\","
+            ]
+          ],
+          "removed": [
+            "    \"better-auth\": \"^1.6.10\""
+          ],
+          "added": [
+            [
+              "    \"@",
+              {
+                "answer": "package_name"
+              },
+              "/email\": \"workspace:*\","
+            ],
+            "    \"better-auth\": \"^1.6.10\",",
+            "    \"resend\": \"^6.12.3\""
+          ],
+          "context_after": [
+            "  },",
+            "  \"devDependencies\": {"
+          ]
+        }
+      ]
+    },
+    {
+      "op": "modify_file",
+      "path": "packages/auth/src/config.ts",
+      "hunks": [
+        {
+          "context_before": [
+            [
+              "import { prisma } from \"@",
+              {
+                "answer": "package_name"
+              },
+              "/database\";"
+            ]
+          ],
+          "removed": [
+            "import type { BetterAuthOptions } from \"better-auth\";",
+            "import { prismaAdapter } from \"better-auth/adapters/prisma\";",
+            ""
+          ],
+          "added": [
+            [
+              "import { EmailVerification } from \"@",
+              {
+                "answer": "package_name"
+              },
+              "/email/templates/auth\";"
+            ],
+            "import type { BetterAuthOptions } from \"better-auth\";",
+            "import { prismaAdapter } from \"better-auth/adapters/prisma\";",
+            "import { Resend } from \"resend\";",
+            "",
+            "if (!process.env.RESEND_API_KEY) {",
+            "  throw new Error(\"`RESEND_API_KEY` is not set\");",
+            "}",
+            ""
+          ],
+          "context_after": [
+            "if (!process.env.GITHUB_CLIENT_ID) {",
+            "  throw new Error(\"`GITHUB_CLIENT_ID` is not set\");"
+          ]
+        },
+        {
+          "context_before": [
+            "}",
+            ""
+          ],
+          "removed": [
+            "export const authConfig: BetterAuthOptions = {",
+            "  database: prismaAdapter(prisma, {",
+            [
+              "    provider: \"",
+              {
+                "answer": "prisma_driver_adapter"
+              },
+              "\","
+            ],
+            "  }),"
+          ],
+          "added": [
+            "const resend = new Resend(process.env.RESEND_API_KEY);",
+            "",
+            "export const authConfig: BetterAuthOptions = {",
+            "  database: prismaAdapter(prisma, {",
+            [
+              "    provider: \"",
+              {
+                "answer": "prisma_driver_adapter"
+              },
+              "\","
+            ],
+            "  }),",
+            "  emailVerification: {",
+            "    sendVerificationEmail: async ({ user, url }) => {",
+            "      await resend.emails.send({",
+            [
+              "        from: \"",
+              {
+                "answer": "project_name"
+              },
+              " <onboarding@resend.dev>\","
+            ],
+            "        to: user.email,",
+            [
+              "        subject: \"",
+              {
+                "answer": "project_name"
+              },
+              ": Verify your email address\","
+            ],
+            "        react: EmailVerification({ url }),",
+            "      });",
+            "    },",
+            "    sendOnSignUp: true,",
+            "    sendOnSignIn: true,",
+            "    autoSignInAfterVerification: true,",
+            "  },",
+            "  emailAndPassword: {",
+            "    enabled: true,",
+            "    requireEmailVerification: true,",
+            "  },"
+          ],
+          "context_after": [
+            "  socialProviders: {",
+            "    github: {"
+          ]
+        }
+      ]
+    }
+  ]
+}

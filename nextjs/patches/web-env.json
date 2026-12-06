@@ -1,0 +1,37 @@
+{
+  "title": "Web app environment files",
+  "description": "Holds apps/web/.env and its committed .env.example; each feature the web app needs a variable for adds its commented section, in patch-name order with a blank line between sections, and a file is left out while no feature adds to it.",
+  "depends_on": [
+    "nextjs"
+  ],
+  "ops": [
+    {
+      "op": "create_file",
+      "path": "apps/web/.env",
+      "omit_when_empty": [
+        "entries"
+      ],
+      "content": [
+        {
+          "slot": "entries",
+          "separator": "\n"
+        }
+      ],
+      "mode": 420
+    },
+    {
+      "op": "create_file",
+      "path": "apps/web/.env.example",
+      "omit_when_empty": [
+        "entries"
+      ],
+      "content": [
+        {
+          "slot": "entries",
+          "separator": "\n"
+        }
+      ],
+      "mode": 420
+    }
+  ]
+}

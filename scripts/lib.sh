@@ -56,8 +56,23 @@ check_combinations() {
     "$PRIVATE_ANSWERS"
 }
 
+# The choices of a template's multichoice question, comma-separated, for an
+# --answer that turns every one of them on.
+all_choices() {
+  weft describe "$1" --json | jq -r --arg id "$2" '.questions[] | select(.id == $id) | .choices | join(",")'
+}
+
+# Every nextjs feature that adds patches, with Fumadocs rather than MDX, and
+# every shadcn/ui and AI Elements component: the only answers under which the
+# component patches meet each other and every feature at once.
+everything_on() {
+  printf '%s' "--answer use_shadcn_ui=true --answer use_shadcn_registry=true --answer use_themes=true --answer shadcn_ui_components=$(all_choices "$1" shadcn_ui_components) --answer shadcn_registries=ai-elements --answer ai_elements_components=$(all_choices "$1" ai_elements_components) --answer use_fastapi=true --answer use_prisma=true --answer use_better_auth=true --answer use_resend=true --answer use_cloudinary=true --answer use_fumadocs=true --answer use_mastra=true --answer use_typesense=true --answer use_posthog=true --answer use_cube=true --answer use_stripe=true --answer use_google_ad_manager=true"
+}
+
 # Answer combinations a template's own gates need, one set of --answer flags
 # per line. They add to base's, or replace them for a standalone template.
+# nextjs's follow the answer files the CI of the Copier template it was
+# converted from rendered, then switch everything on.
 own_combinations() {
   case "$(basename "$1")" in
     terraform-datalake)
@@ -83,6 +98,15 @@ own_combinations() {
         "--answer use_alicloud=true" \
         "--answer use_alicloud=true --answer use_infrastructure=true" \
         "--answer use_alicloud=true --answer use_infrastructure=true --answer infrastructure.use_dlf=true"
+      ;;
+    nextjs)
+      printf '%s\n' \
+        "--answer use_fastapi=true --answer font_ui=nunito --answer font_text=lora --answer font_heading=besley --answer font_mono=jetbrains-mono --answer font_brand=plein" \
+        "--answer use_shadcn_ui=true --answer use_themes=true --answer default_theme=dark --answer use_mdx=true --answer use_mdx_components=true --answer use_mdx_page=true" \
+        "--answer use_prisma=true --answer use_better_auth=true --answer use_resend=true --answer use_cloudinary=true" \
+        "--answer use_prisma=true --answer prisma_driver_adapter=sqlite --answer use_better_auth=true --answer font_ui=nunito --answer font_text=newsreader --answer font_brand=tanker" \
+        "--answer use_fumadocs=true --answer use_mastra=true --answer use_typesense=true --answer use_posthog=true --answer use_cube=true --answer use_stripe=true --answer use_google_ad_manager=true" \
+        "$(everything_on "$1")"
       ;;
   esac
 }

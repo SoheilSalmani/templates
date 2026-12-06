@@ -1,0 +1,38 @@
+{
+  "title": "Lora font",
+  "description": "Adds Lora as the body text font: a next/font module in the ui package, loaded from Google Fonts by next/font/google, re-exported by fonts/next.ts so the root layout sets its --font-lora variable.",
+  "depends_on": [
+    "fonts"
+  ],
+  "when": "font_text == 'lora'",
+  "ops": [
+    {
+      "op": "create_file",
+      "path": "packages/ui/src/fonts/lora.ts",
+      "content": [
+        "import { Lora } from \"next/font/google\";",
+        "",
+        "export const lora = Lora({",
+        "  variable: \"--font-lora\",",
+        "  subsets: [\"latin\"],",
+        "});"
+      ],
+      "mode": 420
+    },
+    {
+      "op": "fill_slot",
+      "path": "packages/ui/src/fonts/next.ts",
+      "slot": "entries",
+      "key": "font-lora",
+      "lines": [
+        [
+          "export { lora } from \"@",
+          {
+            "answer": "package_name"
+          },
+          "/ui/fonts/lora\";"
+        ]
+      ]
+    }
+  ]
+}

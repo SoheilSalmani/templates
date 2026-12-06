@@ -3,11 +3,13 @@ name: Check templates
 # The job builds weft from source at WEFT_REF, a release tag or commit of the
 # public SoheilSalmani/weft repository, so no token is needed to check it out.
 # Bump WEFT_REF to move every check to a newer weft. The templates need weft
-# 3751f9e or later: stacks narrow base's questions with [refine] and order
+# cc74318 or later: stacks narrow base's questions with [refine] and order
 # their hooks with `before`, which the 0.1.0 release ignores and rejects;
 # base's `mcp` patch declares the slot `weft share` wrote, which only builds
-# from 116e293 on can amend; and the extracting-weft-templates skill in base
-# adopts a project with --scope, which commits only from 3751f9e on.
+# from 116e293 on can amend; the extracting-weft-templates skill in base
+# adopts a project with --scope, which commits only from 3751f9e on; and
+# nextjs's `web-env` separates its sections with a blank line, a slot only
+# builds from cc74318 on can record a section into beside another.
 
 on:
   push:
@@ -15,7 +17,7 @@ on:
   pull_request:
 
 env:
-  WEFT_REF: 3751f9e876d1990dd2f89703e6f96ffc4f61289d
+  WEFT_REF: v0.2.0
 
 jobs:
   check:

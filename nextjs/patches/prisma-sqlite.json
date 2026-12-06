@@ -1,0 +1,126 @@
+{
+  "title": "SQLite driver adapter",
+  "description": "Connects the Prisma client to SQLite through the better-sqlite3 driver adapter with millisecond timestamps, lets pnpm build better-sqlite3's native module and Prisma's engines, and adds both to the web app so Next.js resolves the native module.",
+  "depends_on": [
+    "prisma"
+  ],
+  "when": "prisma_driver_adapter == 'sqlite'",
+  "ops": [
+    {
+      "op": "fill_slot",
+      "path": "apps/web/package.json",
+      "slot": "entries",
+      "key": "prisma-sqlite",
+      "lines": [
+        "    \"@prisma/client\": \"^7.6.0\",",
+        "    \"better-sqlite3\": \"^12.8.0\""
+      ]
+    },
+    {
+      "op": "modify_file",
+      "path": "package.json",
+      "hunks": [
+        {
+          "context_before": [
+            "  \"packageManager\": \"pnpm@10.4.1\",",
+            "  \"pnpm\": {"
+          ],
+          "removed": [],
+          "added": [
+            "    \"onlyBuiltDependencies\": [",
+            "      \"@prisma/engines\",",
+            "      \"better-sqlite3\",",
+            "      \"prisma\"",
+            "    ],"
+          ],
+          "context_after": [
+            "    \"overrides\": {",
+            "      \"@types/react\": \"^19.2.14\","
+          ]
+        }
+      ]
+    },
+    {
+      "op": "modify_file",
+      "path": "packages/database/package.json",
+      "hunks": [
+        {
+          "context_before": [
+            "  },",
+            "  \"dependencies\": {"
+          ],
+          "removed": [
+            "    \"@prisma/client\": \"^7.6.0\",",
+            "    \"bcryptjs\": \"^3.0.3\","
+          ],
+          "added": [
+            "    \"@prisma/adapter-better-sqlite3\": \"^7.6.0\",",
+            "    \"@prisma/client\": \"^7.6.0\",",
+            "    \"bcryptjs\": \"^3.0.3\",",
+            "    \"better-sqlite3\": \"^12.8.0\","
+          ],
+          "context_after": [
+            "    \"dotenv\": \"^17.4.0\"",
+            "  },"
+          ]
+        },
+        {
+          "context_before": [
+            [
+              "    \"@",
+              {
+                "answer": "package_name"
+              },
+              "/eslint-config\": \"workspace:*\","
+            ],
+            [
+              "    \"@",
+              {
+                "answer": "package_name"
+              },
+              "/typescript-config\": \"workspace:*\","
+            ]
+          ],
+          "removed": [],
+          "added": [
+            "    \"@types/better-sqlite3\": \"^7.6.13\","
+          ],
+          "context_after": [
+            "    \"@types/node\": \"^25.5.2\",",
+            "    \"eslint\": \"^10.1.0\","
+          ]
+        }
+      ]
+    },
+    {
+      "op": "create_file",
+      "path": "packages/database/src/client.ts",
+      "content": [
+        "import { PrismaBetterSqlite3 } from \"@prisma/adapter-better-sqlite3\";",
+        "import { PrismaClient } from \"../generated/prisma/client\";",
+        "",
+        "const adapter = new PrismaBetterSqlite3(",
+        "  {",
+        "    url: process.env.DATABASE_URL,",
+        "  },",
+        "  {",
+        "    timestampFormat: \"unixepoch-ms\",",
+        "  },",
+        ");",
+        "",
+        "const globalForPrisma = global as unknown as {",
+        "  prisma: PrismaClient;",
+        "};",
+        "",
+        "export const prisma =",
+        "  globalForPrisma.prisma ||",
+        "  new PrismaClient({",
+        "    adapter,",
+        "  });",
+        "",
+        "if (process.env.NODE_ENV !== \"production\") globalForPrisma.prisma = prisma;"
+      ],
+      "mode": 420
+    }
+  ]
+}

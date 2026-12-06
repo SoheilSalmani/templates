@@ -1,0 +1,214 @@
+{
+  "title": "Resend email",
+  "description": "Adds packages/email, React Email templates with a preview server, starting with the email-verification message, sent through Resend with RESEND_API_KEY, which the web app's .env and the build's environment carry from the Resend API key answer.",
+  "depends_on": [
+    "web-env"
+  ],
+  "when": "use_resend",
+  "ops": [
+    {
+      "op": "fill_slot",
+      "path": "apps/web/package.json",
+      "slot": "entries",
+      "key": "resend",
+      "lines": [
+        [
+          "    \"@",
+          {
+            "answer": "package_name"
+          },
+          "/email\": \"workspace:*\""
+        ]
+      ]
+    },
+    {
+      "op": "fill_slot",
+      "path": "turbo.json",
+      "slot": "entries",
+      "key": "resend",
+      "lines": [
+        "        \"RESEND_API_KEY\""
+      ]
+    },
+    {
+      "op": "fill_slot",
+      "path": "apps/web/.env",
+      "slot": "entries",
+      "key": "resend",
+      "lines": [
+        "# API key (Resend)",
+        [
+          "RESEND_API_KEY=\"",
+          {
+            "answer": "resend_api_key"
+          },
+          "\""
+        ]
+      ]
+    },
+    {
+      "op": "fill_slot",
+      "path": "apps/web/.env.example",
+      "slot": "entries",
+      "key": "resend",
+      "lines": [
+        "# API key (Resend)",
+        "RESEND_API_KEY=\"\""
+      ]
+    },
+    {
+      "op": "create_file",
+      "path": "packages/email/eslint.config.mjs",
+      "content": [
+        [
+          "import libraryConfig from \"@",
+          {
+            "answer": "package_name"
+          },
+          "/eslint-config/library\";"
+        ],
+        "import { defineConfig } from \"eslint/config\";",
+        "",
+        "export default defineConfig([",
+        "  libraryConfig,",
+        "  {",
+        "    files: [\"**/*.ts\", \"**/*.tsx\"],",
+        "    languageOptions: {",
+        "      parserOptions: {",
+        "        project: \"./tsconfig.json\",",
+        "      },",
+        "    },",
+        "    rules: {",
+        "      \"turbo/no-undeclared-env-vars\": [",
+        "        \"error\",",
+        "        {",
+        "          allowList: [\"NODE_ENV\"],",
+        "        },",
+        "      ],",
+        "    },",
+        "  },",
+        "]);"
+      ],
+      "mode": 420
+    },
+    {
+      "op": "create_file",
+      "path": "packages/email/package.json",
+      "content": [
+        "{",
+        [
+          "  \"name\": \"@",
+          {
+            "answer": "package_name"
+          },
+          "/email\","
+        ],
+        "  \"version\": \"0.1.0\",",
+        "  \"private\": true,",
+        "  \"type\": \"module\",",
+        "  \"scripts\": {",
+        "    \"lint\": \"eslint\",",
+        "    \"dev\": \"email dev --dir src/templates/\",",
+        "    \"export\": \"email export\"",
+        "  },",
+        "  \"dependencies\": {",
+        "    \"react\": \"^19.2.4\",",
+        "    \"react-dom\": \"^19.2.4\",",
+        "    \"react-email\": \"^6.1.1\"",
+        "  },",
+        "  \"devDependencies\": {",
+        [
+          "    \"@",
+          {
+            "answer": "package_name"
+          },
+          "/eslint-config\": \"workspace:*\","
+        ],
+        [
+          "    \"@",
+          {
+            "answer": "package_name"
+          },
+          "/typescript-config\": \"workspace:*\","
+        ],
+        "    \"@react-email/ui\": \"^6.1.1\",",
+        "    \"@types/node\": \"^25.5.2\",",
+        "    \"@types/react\": \"^19.2.14\",",
+        "    \"@types/react-dom\": \"^19.2.3\",",
+        "    \"eslint\": \"^10.1.0\",",
+        "    \"typescript\": \"^6.0.2\"",
+        "  },",
+        "  \"exports\": {",
+        "    \"./templates/auth\": \"./src/templates/auth/index.ts\"",
+        "  }",
+        "}"
+      ],
+      "mode": 420
+    },
+    {
+      "op": "create_file",
+      "path": "packages/email/src/templates/auth/email-verification.tsx",
+      "content": [
+        "import { Button, Tailwind } from \"react-email\";",
+        "",
+        "interface EmailVerificationProps {",
+        "  url: string;",
+        "}",
+        "",
+        "export function EmailVerification({ url }: EmailVerificationProps) {",
+        "  return (",
+        "    <Tailwind>",
+        "      <div>",
+        "        <h1>Email Verification</h1>",
+        "        <p>",
+        "          You're receiving this email because you recently signed up for an Acme",
+        "          account.",
+        "        </p>",
+        "        <p>Please verify your email address by clicking the button below:</p>",
+        "        <Button",
+        "          className=\"box-border w-full rounded-[8px] bg-indigo-600 px-[12px] py-[12px] text-center font-semibold text-white\"",
+        "          href={url}",
+        "        >",
+        "          Verify",
+        "        </Button>",
+        "      </div>",
+        "    </Tailwind>",
+        "  );",
+        "}",
+        "",
+        "EmailVerification.PreviewProps = {",
+        "  url: \"https://example.com/verify?token=abc123\",",
+        "} satisfies EmailVerificationProps;",
+        "",
+        "export default EmailVerification;"
+      ],
+      "mode": 420
+    },
+    {
+      "op": "create_file",
+      "path": "packages/email/src/templates/auth/index.ts",
+      "content": [
+        "export { EmailVerification } from \"./email-verification\";"
+      ],
+      "mode": 420
+    },
+    {
+      "op": "create_file",
+      "path": "packages/email/tsconfig.json",
+      "content": [
+        "{",
+        [
+          "  \"extends\": \"@",
+          {
+            "answer": "package_name"
+          },
+          "/typescript-config/base.json\","
+        ],
+        "  \"include\": [\"next-env.d.ts\", \"**/*.ts\", \"**/*.tsx\", \"tsup.config.ts\"],",
+        "  \"exclude\": [\"node_modules\"]",
+        "}"
+      ],
+      "mode": 420
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "title": "uv via mise",
+  "description": "Pins uv 0.12 in mise.toml, so mise install provides the package manager that locks and syncs the FastAPI backend's Python environment.",
+  "depends_on": [
+    "mise-pnpm"
+  ],
+  "when": "use_fastapi",
+  "ops": [
+    {
+      "op": "modify_file",
+      "path": "mise.toml",
+      "hunks": [
+        {
+          "context_before": [
+            "node = \"24\"",
+            "pnpm = \"10\""
+          ],
+          "removed": [],
+          "added": [
+            "uv = \"0.12\""
+          ],
+          "context_after": []
+        }
+      ]
+    }
+  ]
+}

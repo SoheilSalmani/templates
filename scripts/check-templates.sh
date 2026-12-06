@@ -4,7 +4,8 @@
 # combinations its own gates need (own_combinations in lib.sh, which alone
 # check a template that extends nothing), and under each preset a template
 # ships. It fails a check that rendered nothing, fails any base patch that
-# installs skills and carries an answer reference, then renders each template
+# installs skills and carries an answer reference and any nextjs patch that
+# abstracts a choice outside the files that use it, then renders each template
 # that extends base to prove what the commit_* answers promise.
 #
 #   scripts/check-templates.sh
@@ -56,6 +57,32 @@ for p in "$BASE"/patches/*.json; do
   grep -q '"\.agents/skills/' "$p" || continue
   if grep -q '"answer"' "$p"; then
     printf 'FAIL  %-22s %s carries an answer reference; record skills under "%s"\n' base "$(basename "$p")" "${SKILLS_RECORD_ANSWER#*=}"
+    status=1
+  fi
+done
+
+# A choice answer is abstracted wherever its value appears in a recording,
+# context lines included, and gated-off questions keep their defaults: recorded
+# under them, any line holding "system", default_theme's default, would carry
+# that answer. So each choice answer nextjs's content uses may appear only in
+# the files that use it.
+choice_files='{
+  "default_theme": ["apps/web/components/providers.tsx"],
+  "shadcn_ui_base_color": ["apps/web/components.json", "packages/ui/components.json"],
+  "prisma_driver_adapter": ["packages/database/prisma/schema.prisma", "packages/auth/src/config.ts"],
+  "font_ui": ["packages/ui/src/styles/globals.css"],
+  "font_text": ["packages/ui/src/styles/globals.css"],
+  "font_heading": ["packages/ui/src/styles/globals.css"],
+  "font_mono": ["packages/ui/src/styles/globals.css"],
+  "font_brand": ["packages/ui/src/styles/globals.css"],
+  "domain_provider": []
+}'
+for p in "$ROOT"/nextjs/patches/*.json; do
+  misplaced="$(jq -r --argjson files "$choice_files" '
+    .ops[]? | .path as $path | [.. | objects | select(has("answer")) | .answer] | unique[]
+    | select($files[.] != null and ($files[.] | index($path)) == null) | "\(.) in \($path)"' "$p")"
+  if [ -n "$misplaced" ]; then
+    printf 'FAIL  %-22s %s abstracts a choice outside the files that use it: %s\n' "$(basename "$(dirname "$(dirname "$p")")")" "$(basename "$p")" "$misplaced"
     status=1
   fi
 done

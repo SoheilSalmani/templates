@@ -1,0 +1,82 @@
+{
+  "title": "Web app package manifest",
+  "description": "Holds apps/web/package.json; the root patch and each feature add the web app's runtime dependencies to its slot in dependencies, in patch-name order, so features that each need a dependency commute.",
+  "depends_on": [
+    "base"
+  ],
+  "ops": [
+    {
+      "op": "create_file",
+      "path": "apps/web/package.json",
+      "omit_when_empty": [
+        "entries"
+      ],
+      "content": [
+        "{",
+        [
+          "  \"name\": \"@",
+          {
+            "answer": "package_name"
+          },
+          "/web\","
+        ],
+        "  \"version\": \"0.1.0\",",
+        "  \"type\": \"module\",",
+        "  \"private\": true,",
+        "  \"scripts\": {",
+        "    \"dev\": \"next dev --turbopack\",",
+        "    \"eslint:fix\": \"eslint --fix\",",
+        "    \"eslint:lint\": \"eslint\",",
+        "    \"build\": \"next build --turbopack\",",
+        "    \"format\": \"pnpm run eslint:fix\",",
+        "    \"lint\": \"pnpm run eslint:lint\",",
+        "    \"start\": \"next start\",",
+        "    \"screenshot\": \"screenshot / -o public/screenshots/\"",
+        "  },",
+        "  \"dependencies\": {",
+        {
+          "slot": "entries",
+          "separator": ","
+        },
+        "  },",
+        "  \"devDependencies\": {",
+        [
+          "    \"@",
+          {
+            "answer": "package_name"
+          },
+          "/e2e\": \"workspace:*\","
+        ],
+        [
+          "    \"@",
+          {
+            "answer": "package_name"
+          },
+          "/eslint-config\": \"workspace:^\","
+        ],
+        [
+          "    \"@",
+          {
+            "answer": "package_name"
+          },
+          "/typescript-config\": \"workspace:*\","
+        ],
+        "    \"@tailwindcss/postcss\": \"^4.2.2\",",
+        "    \"@testing-library/dom\": \"^10.4.1\",",
+        "    \"@testing-library/react\": \"^16.3.2\",",
+        "    \"@types/node\": \"^25.5.2\",",
+        "    \"@types/react\": \"^19.2.14\",",
+        "    \"@types/react-dom\": \"^19.2.3\",",
+        "    \"@vitejs/plugin-react\": \"^6.0.1\",",
+        "    \"concurrently\": \"^9.2.1\",",
+        "    \"eslint\": \"^10.1.0\",",
+        "    \"tailwindcss\": \"^4.2.2\",",
+        "    \"typescript\": \"^6.0.2\",",
+        "    \"vite-tsconfig-paths\": \"^6.1.1\"",
+        "  }",
+        "}"
+      ],
+      "mode": 420
+    }
+  ]
+}

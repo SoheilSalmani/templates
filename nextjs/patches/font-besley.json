@@ -1,0 +1,38 @@
+{
+  "title": "Besley font",
+  "description": "Adds Besley as the heading or brand font: a next/font module in the ui package, loaded from Google Fonts by next/font/google, re-exported by fonts/next.ts so the root layout sets its --font-besley variable.",
+  "depends_on": [
+    "fonts"
+  ],
+  "when": "'besley' in [font_heading, font_brand]",
+  "ops": [
+    {
+      "op": "create_file",
+      "path": "packages/ui/src/fonts/besley.ts",
+      "content": [
+        "import { Besley } from \"next/font/google\";",
+        "",
+        "export const besley = Besley({",
+        "  variable: \"--font-besley\",",
+        "  subsets: [\"latin\"],",
+        "});"
+      ],
+      "mode": 420
+    },
+    {
+      "op": "fill_slot",
+      "path": "packages/ui/src/fonts/next.ts",
+      "slot": "entries",
+      "key": "font-besley",
+      "lines": [
+        [
+          "export { besley } from \"@",
+          {
+            "answer": "package_name"
+          },
+          "/ui/fonts/besley\";"
+        ]
+      ]
+    }
+  ]
+}
