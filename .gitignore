@@ -22,6 +22,8 @@ Thumbs.db
 .metals/
 
 # Personal overrides (mise)
+.miserc.local.toml
+mise.*.local.toml
 mise.local.toml
 
 # Project folder (rope)

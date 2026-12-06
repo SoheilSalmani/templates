@@ -6,4 +6,6 @@
 .claude/settings.local.json
 
 # Personal overrides (mise)
+.miserc.local.toml
+mise.*.local.toml
 mise.local.toml
