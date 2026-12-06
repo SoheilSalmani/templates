@@ -1,9 +1,10 @@
 {
   "title": "SQLFluff rules for dbt lint",
-  "description": "Adds a .sqlfluff for dbt lint, the SQLFluff-compatible linter built into dbt v2, which takes the dialect from the profile's adapter without connecting to the warehouse. It holds dbt's own style: lowercase keywords, identifiers, functions, literals and types, ordinal group by, and CTEs instead of subqueries, after dbt Labs' jaffle-shop config. dbt_project.yml promotes ST03, a CTE nothing reads, from a warning to an error, so a model whose last select still points at an earlier CTE after debugging fails dbt lint, while dbt build and dbt show run it as before.",
+  "description": "Adds a .sqlfluff for dbt lint, the SQLFluff-compatible linter built into dbt v2, which takes the dialect from the profile's adapter without connecting to the warehouse. It holds dbt's own style: lowercase keywords, identifiers, functions, literals and types, ordinal group by, and CTEs instead of subqueries, after dbt Labs' jaffle-shop config. dbt_project.yml promotes ST03, a CTE nothing reads, from a warning to an error, so a model whose last select still points at an earlier CTE after debugging fails dbt lint, while dbt build and dbt show run it as before. Off on Alibaba Cloud, whose dbt Core has no dbt lint and rejects ST03's name in warn_error_options.",
   "depends_on": [
     "dbt"
   ],
+  "when": "not use_alicloud",
   "ops": [
     {
       "op": "modify_file",

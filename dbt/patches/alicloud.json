@@ -1,6 +1,6 @@
 {
   "title": "MaxCompute on Alibaba Cloud OSS",
-  "description": "Adds a profiles.yml for dbt-maxcompute, with the project and the region's endpoint written in and the credentials read through the default chain from ALIBABA_CLOUD_ACCESS_KEY_ID and ALIBABA_CLOUD_ACCESS_KEY_SECRET, and dbt-external-tables with MaxCompute macros that read the bucket's files through OSS external tables, rooted at the bucket's internal endpoint in dbt_project.yml; the RAM role's ARN, which carries the account ID, stays an environment variable. dbt 2.0 has no MaxCompute adapter, so the dependencies become dbt-core and dbt-maxcompute 1.11, dbt_utils goes, since it does not support MaxCompute, and so does +static_analysis, which only dbt 2.0 reads; base's README gains the setup, reading the bucket and things to know.",
+  "description": "Adds a profiles.yml for dbt-maxcompute, with the project and the region's endpoint written in and the credentials read through the default chain from ALIBABA_CLOUD_ACCESS_KEY_ID and ALIBABA_CLOUD_ACCESS_KEY_SECRET, and dbt-external-tables with MaxCompute macros that read the bucket's files through OSS external tables, rooted at the bucket's internal endpoint in dbt_project.yml; the RAM role's ARN, which carries the account ID, stays an environment variable. dbt 2.0 has no MaxCompute adapter, so the dependencies become dbt-core 1.11 and dbt-maxcompute 1.12, dbt_utils goes, since it does not support MaxCompute, and so does +static_analysis, which only dbt 2.0 reads; base's README gains the setup, reading the bucket and things to know.",
   "depends_on": [
     "dbt"
   ],
@@ -52,7 +52,7 @@
               {
                 "answer": "oss_bucket"
               },
-              "` through MaxCompute external tables. dbt 2.0 has no MaxCompute adapter, so the project runs dbt Core 1.11, the line dbt-maxcompute follows."
+              "` through MaxCompute external tables. dbt 2.0 has no MaxCompute adapter, so the project runs dbt Core 1.11 with dbt-maxcompute 1.12."
             ],
             "",
             "The bucket, the MaxCompute project and the RAM role that lets MaxCompute read the bucket are created with Terraform. Before the first run:",
@@ -258,11 +258,12 @@
           ],
           "added": [
             "dependencies = [",
-            "    # dbt 2.0 has no MaxCompute adapter, so this runs dbt Core. dbt-maxcompute 1.11.x",
-            "    # follows the dbt Core 1.11 line but does not cap dbt-core itself, so both are",
-            "    # held to 1.11 here.",
+            "    # dbt 2.0 has no MaxCompute adapter, so this runs dbt Core. dbt-maxcompute 1.12",
+            "    # runs on dbt Core from 1.11.2 and does not cap it. dbt Core stays on 1.11,",
+            "    # because 1.12 depends on dbt-core-experimental-parser, which PyPI ships only",
+            "    # as a source archive to build at install.",
             "    \"dbt-core>=1.11.2,<1.12\",",
-            "    \"dbt-maxcompute>=1.11.2,<1.12\",",
+            "    \"dbt-maxcompute>=1.12.1,<1.13\",",
             "]"
           ],
           "context_after": []
