@@ -1,0 +1,1362 @@
+{
+  "title": "Remote state per environment",
+  "description": "Adds bootstrap/, which an administrator applies once per account to create the OSS state bucket, its Tablestore lock table, the CI users that plan and apply, the people group and an ActionTrail trail; an OSS backend that keeps each environment's state at lake/<environment>, with its variables under accounts/, which git and weft keep despite the ignored *.tfvars; and docs/deployment.md, on signing in with a CLI profile per account, setting an account up and adding an environment.",
+  "depends_on": [
+    "alicloud"
+  ],
+  "when": "use_remote_state",
+  "ops": [
+    {
+      "op": "modify_file",
+      "path": ".gitignore",
+      "hunks": [
+        {
+          "context_before": [
+            "*.tfvars",
+            "*.tfvars.json"
+          ],
+          "removed": [],
+          "added": [
+            "# except those under accounts/, which hold no secret",
+            "!/accounts/**/*.tfvars"
+          ],
+          "context_after": [
+            "",
+            "# Local overrides (Terraform)"
+          ]
+        }
+      ]
+    },
+    {
+      "op": "modify_file",
+      "path": "README.md",
+      "hunks": [
+        {
+          "context_before": [],
+          "removed": [
+            "terraform init",
+            "```",
+            "",
+            "## Changing the infrastructure",
+            "",
+            "```sh",
+            "terraform plan",
+            "terraform apply",
+            "```",
+            "",
+            "The state is local: `terraform.tfstate` stays in this checkout and out of git, because it can hold secrets. Run `plan` and `apply` in the main checkout only. A git worktree starts without state, so a plan there would create everything again; use worktrees to edit and run `terraform validate`."
+          ],
+          "added": [
+            "terraform init -backend=false",
+            "```",
+            "",
+            "## Changing the infrastructure",
+            "",
+            [
+              "Each environment's state lives in OSS, in its account's state bucket, which [`bootstrap/`](bootstrap/) creates once per account, and Tablestore locks it while a command writes it. The state of the `",
+              {
+                "answer": "environment"
+              },
+              "` environment of the `",
+              {
+                "answer": "account"
+              },
+              "` account is `lake/",
+              {
+                "answer": "environment"
+              },
+              "`, and its variables are in `accounts/",
+              {
+                "answer": "account"
+              },
+              "/environments/",
+              {
+                "answer": "environment"
+              },
+              "/lake.tfvars`. To plan and apply it:"
+            ],
+            "",
+            "```sh",
+            [
+              "terraform init -reconfigure -backend-config=accounts/",
+              {
+                "answer": "account"
+              },
+              "/backend.oss.tfbackend -backend-config=prefix=lake/",
+              {
+                "answer": "environment"
+              }
+            ],
+            [
+              "terraform plan -var-file=accounts/",
+              {
+                "answer": "account"
+              },
+              "/environments/",
+              {
+                "answer": "environment"
+              },
+              "/lake.tfvars -out=",
+              {
+                "answer": "environment"
+              },
+              ".tfplan"
+            ],
+            [
+              "terraform apply ",
+              {
+                "answer": "environment"
+              },
+              ".tfplan"
+            ],
+            "```",
+            "",
+            "[How to deploy the data lake](docs/deployment.md) covers signing in to an account with a CLI profile, setting an account up and adding an environment."
+          ],
+          "context_after": []
+        }
+      ]
+    },
+    {
+      "op": "create_file",
+      "path": [
+        "accounts/",
+        {
+          "answer": "account"
+        },
+        "/backend.oss.tfbackend"
+      ],
+      "content": [
+        [
+          "# Where the ",
+          {
+            "answer": "account"
+          },
+          " account's states live: its state bucket and lock table, as the backend_config"
+        ],
+        "# output of bootstrap/ gives them. Each state's prefix is set at init.",
+        [
+          "bucket              = \"",
+          {
+            "answer": "account_prefix"
+          },
+          "-tfstate\""
+        ],
+        [
+          "region              = \"",
+          {
+            "answer": "region"
+          },
+          "\""
+        ],
+        [
+          "tablestore_endpoint = \"https://",
+          {
+            "answer": "account_prefix"
+          },
+          "-tf.",
+          {
+            "answer": "region"
+          },
+          ".ots.aliyuncs.com\""
+        ],
+        "tablestore_table    = \"terraform_lock\""
+      ],
+      "mode": 420
+    },
+    {
+      "op": "create_file",
+      "path": [
+        "accounts/",
+        {
+          "answer": "account"
+        },
+        "/bootstrap.tfvars"
+      ],
+      "content": [
+        [
+          "# Variables of the ",
+          {
+            "answer": "account"
+          },
+          " account's bootstrap configuration, which an administrator applies by"
+        ],
+        "# hand. A pipeline never reads this file.",
+        [
+          "region      = \"",
+          {
+            "answer": "region"
+          },
+          "\""
+        ],
+        [
+          "name_prefix = \"",
+          {
+            "answer": "account_prefix"
+          },
+          "\""
+        ]
+      ],
+      "mode": 420
+    },
+    {
+      "op": "create_file",
+      "path": [
+        "accounts/",
+        {
+          "answer": "account"
+        },
+        "/environments/",
+        {
+          "answer": "environment"
+        },
+        "/lake.tfvars"
+      ],
+      "content": [
+        [
+          "# Variables of the ",
+          {
+            "answer": "environment"
+          },
+          " environment, whose state is lake/",
+          {
+            "answer": "environment"
+          },
+          ". The defaults of the variables in the"
+        ],
+        "# root's .tf files are this environment's values, so set here only what differs from them. Another",
+        "# environment's file sets every name that must be unique, such as bucket_name, because no two",
+        "# buckets, MaxCompute projects or DLF catalogs share a name."
+      ],
+      "mode": 420
+    },
+    {
+      "op": "create_file",
+      "path": "backend.tf",
+      "content": [
+        "terraform {",
+        "  # The bucket, region and lock table come from accounts/<account>/backend.oss.tfbackend, and the",
+        "  # prefix from `-backend-config=prefix=lake/<environment>`, so that each environment's state is",
+        "  # `lake/<environment>/terraform.tfstate` in its account's bucket. Without that override, the",
+        "  # prefix below lists each environment's state as a workspace.",
+        "  backend \"oss\" {",
+        "    prefix  = \"lake\"",
+        "    encrypt = true",
+        "  }",
+        "}"
+      ],
+      "mode": 420
+    },
+    {
+      "op": "create_file",
+      "path": "bootstrap/README.md",
+      "content": [
+        "# bootstrap",
+        "",
+        "Creates what the data lake's deployment needs before it can run, once per Alibaba Cloud account: the OSS bucket and Tablestore table that hold and lock the state of every environment, and of this configuration; the plan and apply RAM users whose AccessKeys a pipeline's jobs use; the people group whose members may switch to the developer roles; and the ActionTrail trail that keeps the account's events in SLS. An administrator applies it by hand, as [How to deploy the data lake](../docs/deployment.md) describes.",
+        "",
+        "## Usage",
+        "",
+        "Each account's variables are in `accounts/<account>/bootstrap.tfvars`, beside its `backend.oss.tfbackend`. A pipeline never reads them. `region` holds the state, and `deployment_regions` lists the regions of the data lake outside it. `name_prefix` names this configuration's resources after the account, not an environment, because one account can host several environments; it must differ between accounts because bucket names are global.",
+        "",
+        "In an account that already has the configuration, from this directory:",
+        "",
+        "```sh",
+        [
+          "terraform init -backend-config=../accounts/",
+          {
+            "answer": "account"
+          },
+          "/backend.oss.tfbackend"
+        ],
+        [
+          "terraform plan -var-file=../accounts/",
+          {
+            "answer": "account"
+          },
+          "/bootstrap.tfvars -out=bootstrap.tfplan"
+        ],
+        "terraform apply bootstrap.tfplan",
+        "```",
+        "",
+        "In a new account, the bucket that will hold the state does not exist yet, so the first apply keeps the state in a local file. Write the account's `bootstrap.tfvars`, then, from this directory, create everything:",
+        "",
+        "```sh",
+        "printf 'terraform {\\n  backend \"local\" {}\\n}\\n' > backend_override.tf",
+        "terraform init",
+        [
+          "terraform plan -var-file=../accounts/",
+          {
+            "answer": "account"
+          },
+          "/bootstrap.tfvars -out=bootstrap.tfplan"
+        ],
+        "terraform apply bootstrap.tfplan",
+        "```",
+        "",
+        "A new Tablestore instance's endpoint is not in DNS for some minutes, so this first apply fails to create the lock table, with `no such host`, and leaves out the plan user's policy, which names the table. Run the plan and the apply again until the apply completes.",
+        "",
+        "Write the account's backend settings, then commit them with its `bootstrap.tfvars`:",
+        "",
+        "```sh",
+        [
+          "terraform output -raw backend_config > ../accounts/",
+          {
+            "answer": "account"
+          },
+          "/backend.oss.tfbackend"
+        ],
+        "```",
+        "",
+        "Move the state into the bucket, at `bootstrap/terraform.tfstate`. Terraform empties the local file and gives the state a new lineage. Once the plan shows no changes, delete the local files:",
+        "",
+        "```sh",
+        "rm backend_override.tf",
+        [
+          "terraform init -migrate-state -force-copy -backend-config=../accounts/",
+          {
+            "answer": "account"
+          },
+          "/backend.oss.tfbackend"
+        ],
+        [
+          "terraform plan -var-file=../accounts/",
+          {
+            "answer": "account"
+          },
+          "/bootstrap.tfvars"
+        ],
+        "rm terraform.tfstate terraform.tfstate.backup",
+        "```",
+        "",
+        "The following command prints the names of the two CI users. Create an AccessKey for each in the RAM console, and store it in the CI system's variables:",
+        "",
+        "```sh",
+        "terraform output ci_users",
+        "```",
+        "",
+        "Add each person who works on the data lake, as a RAM user that you create by hand, to the group that the following command names:",
+        "",
+        "```sh",
+        "terraform output people_group",
+        "```",
+        "",
+        "## Prerequisites",
+        "",
+        "- An administrator's credentials in `ALIBABA_CLOUD_ACCESS_KEY_ID` and `ALIBABA_CLOUD_ACCESS_KEY_SECRET`, allowed to manage RAM, OSS, Tablestore, SLS and ActionTrail, to grant DLF roles and to grant MaxCompute tenant roles.",
+        "- DLF activated in `region`, and in each region of `deployment_regions`, and Tablestore available there. If creating the Tablestore instance fails because the service is not activated, activate it from the Tablestore console.",
+        "- Terraform 1.4 or later, and [uv](https://docs.astral.sh/uv/), which runs the DLF role script of [`dlf-role-member`](../modules/dlf-role-member/).",
+        "",
+        "## Security",
+        "",
+        "- Terraform creates no AccessKey, so no secret reaches its state. Each user's AccessKey is created by hand and lives in the CI system's variables until someone rotates it.",
+        "- The plan user's AccessKey reaches every branch pipeline, so anyone who can push a branch can use it. It reads the state, the lock table's rows, the configuration of every bucket of the account, and the RAM, MaxCompute, ROS, Serverless Spark and KMS resources of the account. It reads no object outside the state bucket.",
+        "- The apply user's AccessKey reaches only pipelines of protected branches. The user holds full access to OSS, RAM, MaxCompute, ROS, Serverless Spark, DLF, Tablestore and KMS across the account, the DLF role `admin`, and the MaxCompute tenant role `admin`, which manages MaxCompute's tenant-level objects of the account, such as the foreign servers of external projects. With RAM full access it can grant itself anything.",
+        "- Neither user has a console password.",
+        "- The people group's members may call `sts:AssumeRole` on every role of the account whose name ends in `-developer`. Membership alone grants nothing: RAM also checks the role's trust policy, which names only the users of that environment's `developer_members`.",
+        "- The ActionTrail trail delivers every management event of the account, from every region, to the SLS project that the `audit_log_project` output names, where they outlast ActionTrail's own 90 days. Administrators and the apply user can read them.",
+        "- The state bucket is private, encrypted with OSS-managed keys, versioned, and blocks public access. State holds every attribute of the resources it manages.",
+        "",
+        "## Operations",
+        "",
+        "- State lives in the bucket that the configuration creates, at `bootstrap/terraform.tfstate`, beside every environment's state, at `lake/<environment>/terraform.tfstate`. The bucket's versioning keeps every earlier state.",
+        "- Destroying the bucket fails while it holds states, this configuration's included. To tear an account down, destroy its environments, then move this configuration's state back into a local file, by writing `backend_override.tf` as in a new account and running `terraform init -migrate-state -force-copy`, before destroying it.",
+        "- `zone_redundant_storage` makes a new state bucket zone-redundant. Terraform sets the redundancy only when it creates the bucket: convert an existing bucket with ossutil's `create-bucket-data-redundancy-transition`, which OSS cannot undo.",
+        "- Changing `name_prefix` replaces every resource, the bucket, the table and the users included, and the pipeline fails until the account's `backend.oss.tfbackend` and its AccessKeys in the CI system follow.",
+        "- Destroying a user deletes its AccessKeys, and the jobs that use them fail at once.",
+        "- Each person's RAM user joins the people group by hand. A RAM user can join 10 groups at most, which is why one group serves every environment.",
+        "- ActionTrail creates the trail's Logstore, `actiontrail_<name_prefix>-audit`, with its own retention, which this configuration does not manage. Destroying the configuration deletes the SLS project and every event in it.",
+        "- The first trail of an account also creates the service-linked role `AliyunServiceRoleForActionTrail`. If creating the trail fails because the new SLS project is not ready yet, apply again.",
+        "- Destroying the configuration revokes the apply user's DLF role `admin` through DLF's API, and its MaxCompute tenant role `admin`.",
+        "- While the apply user holds a tenant role through Terraform, the MaxCompute console's tenant setting \"Use Account ID\" is unavailable, as the alicloud provider documents for `alicloud_max_compute_tenant_role_user_attachment`.",
+        "",
+        "<!-- BEGIN_TF_DOCS -->",
+        "## Requirements",
+        "",
+        "| Name | Version |",
+        "| ---- | ------- |",
+        "| <a name=\"requirement_terraform\"></a> [terraform](#requirement\\_terraform) | >= 1.4 |",
+        "| <a name=\"requirement_alicloud\"></a> [alicloud](#requirement\\_alicloud) | ~> 2.0 |",
+        "",
+        "## Providers",
+        "",
+        "| Name | Version |",
+        "| ---- | ------- |",
+        "| <a name=\"provider_alicloud\"></a> [alicloud](#provider\\_alicloud) | ~> 2.0 |",
+        "",
+        "## Modules",
+        "",
+        "| Name | Source | Version |",
+        "| ---- | ------ | ------- |",
+        "| <a name=\"module_apply_dlf_admin\"></a> [apply\\_dlf\\_admin](#module\\_apply\\_dlf\\_admin) | ../modules/dlf-role-member | n/a |",
+        "| <a name=\"module_apply_dlf_admin_deployments\"></a> [apply\\_dlf\\_admin\\_deployments](#module\\_apply\\_dlf\\_admin\\_deployments) | ../modules/dlf-role-member | n/a |",
+        "",
+        "## Resources",
+        "",
+        "| Name | Type |",
+        "| ---- | ---- |",
+        "| [alicloud_actiontrail_trail.audit](https://registry.terraform.io/providers/aliyun/alicloud/latest/docs/resources/actiontrail_trail) | resource |",
+        "| [alicloud_log_project.audit](https://registry.terraform.io/providers/aliyun/alicloud/latest/docs/resources/log_project) | resource |",
+        "| [alicloud_max_compute_tenant_role_user_attachment.apply](https://registry.terraform.io/providers/aliyun/alicloud/latest/docs/resources/max_compute_tenant_role_user_attachment) | resource |",
+        "| [alicloud_oss_bucket.state](https://registry.terraform.io/providers/aliyun/alicloud/latest/docs/resources/oss_bucket) | resource |",
+        "| [alicloud_oss_bucket_acl.state](https://registry.terraform.io/providers/aliyun/alicloud/latest/docs/resources/oss_bucket_acl) | resource |",
+        "| [alicloud_oss_bucket_public_access_block.state](https://registry.terraform.io/providers/aliyun/alicloud/latest/docs/resources/oss_bucket_public_access_block) | resource |",
+        "| [alicloud_ots_instance.lock](https://registry.terraform.io/providers/aliyun/alicloud/latest/docs/resources/ots_instance) | resource |",
+        "| [alicloud_ots_table.lock](https://registry.terraform.io/providers/aliyun/alicloud/latest/docs/resources/ots_table) | resource |",
+        "| [alicloud_ram_group.people](https://registry.terraform.io/providers/aliyun/alicloud/latest/docs/resources/ram_group) | resource |",
+        "| [alicloud_ram_group_policy_attachment.people](https://registry.terraform.io/providers/aliyun/alicloud/latest/docs/resources/ram_group_policy_attachment) | resource |",
+        "| [alicloud_ram_policy.people](https://registry.terraform.io/providers/aliyun/alicloud/latest/docs/resources/ram_policy) | resource |",
+        "| [alicloud_ram_policy.plan](https://registry.terraform.io/providers/aliyun/alicloud/latest/docs/resources/ram_policy) | resource |",
+        "| [alicloud_ram_user.apply](https://registry.terraform.io/providers/aliyun/alicloud/latest/docs/resources/ram_user) | resource |",
+        "| [alicloud_ram_user.plan](https://registry.terraform.io/providers/aliyun/alicloud/latest/docs/resources/ram_user) | resource |",
+        "| [alicloud_ram_user_policy_attachment.apply_system](https://registry.terraform.io/providers/aliyun/alicloud/latest/docs/resources/ram_user_policy_attachment) | resource |",
+        "| [alicloud_ram_user_policy_attachment.plan](https://registry.terraform.io/providers/aliyun/alicloud/latest/docs/resources/ram_user_policy_attachment) | resource |",
+        "| [alicloud_ram_user_policy_attachment.plan_system](https://registry.terraform.io/providers/aliyun/alicloud/latest/docs/resources/ram_user_policy_attachment) | resource |",
+        "| [alicloud_account.current](https://registry.terraform.io/providers/aliyun/alicloud/latest/docs/data-sources/account) | data source |",
+        "",
+        "## Inputs",
+        "",
+        "| Name | Description | Type | Default | Required |",
+        "| ---- | ----------- | ---- | ------- | :------: |",
+        "| <a name=\"input_name_prefix\"></a> [name\\_prefix](#input\\_name\\_prefix) | Prefix of this configuration's resource names: the state bucket is `<name_prefix>-tfstate`, the Tablestore instance `<name_prefix>-tf`, the users `<name_prefix>-terraform-plan` and `<name_prefix>-terraform-apply`, and the people group `<name_prefix>-people`. Bucket names are global across Alibaba Cloud, so each account needs its own. Lowercase letters, digits and hyphens, starting with a letter. | `string` | n/a | yes |",
+        "| <a name=\"input_region\"></a> [region](#input\\_region) | Alibaba Cloud region of the state bucket and the lock table, such as `cn-shanghai`, and of the data lake unless `deployment_regions` places it elsewhere. The state stays in this region. | `string` | n/a | yes |",
+        "| <a name=\"input_deployment_regions\"></a> [deployment\\_regions](#input\\_deployment\\_regions) | Regions of the data lake other than `region`, such as `[\"cn-hangzhou\"]`, in which the apply user also gets the DLF role `admin`. DLF must be activated in each. | `set(string)` | `[]` | no |",
+        "| <a name=\"input_tags\"></a> [tags](#input\\_tags) | Tags for every resource here that takes them. | `map(string)` | `{}` | no |",
+        "| <a name=\"input_zone_redundant_storage\"></a> [zone\\_redundant\\_storage](#input\\_zone\\_redundant\\_storage) | Whether the state bucket is created zone-redundant (ZRS), so that every state of the account stays readable and writable when one zone of `region` fails, billed higher than LRS. Terraform sets the redundancy only when it creates the bucket: convert an existing bucket with ossutil's `create-bucket-data-redundancy-transition`, which OSS cannot undo. | `bool` | `false` | no |",
+        "",
+        "## Outputs",
+        "",
+        "| Name | Description |",
+        "| ---- | ----------- |",
+        "| <a name=\"output_audit_log_project\"></a> [audit\\_log\\_project](#output\\_audit\\_log\\_project) | Name of the SLS project where the account's ActionTrail trail delivers its events, into the Logstore `actiontrail_<trail name>` that ActionTrail creates there. |",
+        "| <a name=\"output_backend_config\"></a> [backend\\_config](#output\\_backend\\_config) | Settings of the OSS backend that every environment's state uses, as the contents of `accounts/<account>/backend.oss.tfbackend`: the state bucket, its region, and the Tablestore endpoint and table of the locks. |",
+        "| <a name=\"output_ci_users\"></a> [ci\\_users](#output\\_ci\\_users) | Names of the RAM users whose AccessKeys the pipeline's jobs use, keyed by `plan` and `apply`. Their AccessKeys are created by hand in the RAM console. |",
+        "| <a name=\"output_people_group\"></a> [people\\_group](#output\\_people\\_group) | Name of the RAM user group whose members may switch to the developer roles whose `developer_members` name them. Add each person's RAM user to it by hand. |",
+        "<!-- END_TF_DOCS -->"
+      ],
+      "mode": 420
+    },
+    {
+      "op": "create_file",
+      "path": "bootstrap/audit.tf",
+      "content": [
+        "# Purpose: Holds the account's ActionTrail events for longer than the 90 days that ActionTrail keeps",
+        "#   them itself, so that grants and role switches can be audited.",
+        "# Security: Readable by administrators and the apply user, through their SLS policies. Neither the",
+        "#   plan user nor the developer roles have SLS access.",
+        "# Caution: SLS project names are global within a region across Alibaba Cloud accounts. Destroying",
+        "#   the project deletes every event delivered to it.",
+        "resource \"alicloud_log_project\" \"audit\" {",
+        "  project_name = \"${var.name_prefix}-actiontrail\"",
+        "  description  = \"ActionTrail events of the account, delivered by the ${var.name_prefix}-audit trail.\"",
+        "  tags         = var.tags",
+        "}",
+        "",
+        "# Purpose: Delivers the account's management events from every region, reads and writes alike, to",
+        "#   alicloud_log_project.audit: grants in DLF and MaxCompute, role switches with their session",
+        "#   names, and the CI users' calls.",
+        "# Rationale: No `sls_write_role_arn`, because CreateTrail creates the service-linked role",
+        "#   AliyunServiceRoleForActionTrail when the account has none, which it then delivers as.",
+        "# Caution: ActionTrail creates the Logstore `actiontrail_<trail name>` in the project itself, with",
+        "#   its own retention, outside this configuration. Destroying the trail stops delivery and leaves",
+        "#   the Logstore.",
+        "# See: https://help.aliyun.com/en/actiontrail/security-and-compliance/manage-the-service-linked-role",
+        "resource \"alicloud_actiontrail_trail\" \"audit\" {",
+        "  trail_name      = \"${var.name_prefix}-audit\"",
+        "  sls_project_arn = \"acs:log:${var.region}:${data.alicloud_account.current.id}:project/${alicloud_log_project.audit.project_name}\"",
+        "  event_rw        = \"All\"",
+        "  trail_region    = \"All\"",
+        "  status          = \"Enable\"",
+        "}"
+      ],
+      "mode": 420
+    },
+    {
+      "op": "create_file",
+      "path": "bootstrap/backend.tf",
+      "content": [
+        "terraform {",
+        "  # The state lives in the bucket that this configuration creates, at",
+        "  # `bootstrap/terraform.tfstate`, and the bucket, region and lock table come from",
+        "  # accounts/<account>/backend.oss.tfbackend. A new account's first apply runs with a local state",
+        "  # instead, because the bucket does not exist yet; the README shows how, and how to move that",
+        "  # state into the bucket.",
+        "  backend \"oss\" {",
+        "    prefix  = \"bootstrap\"",
+        "    encrypt = true",
+        "  }",
+        "}"
+      ],
+      "mode": 420
+    },
+    {
+      "op": "create_file",
+      "path": "bootstrap/outputs.tf",
+      "content": [
+        "output \"backend_config\" {",
+        "  description = \"Settings of the OSS backend that every environment's state uses, as the contents of `accounts/<account>/backend.oss.tfbackend`: the state bucket, its region, and the Tablestore endpoint and table of the locks.\"",
+        "  value       = <<-EOT",
+        "    bucket              = \"${alicloud_oss_bucket.state.bucket}\"",
+        "    region              = \"${var.region}\"",
+        "    tablestore_endpoint = \"https://${alicloud_ots_instance.lock.name}.${var.region}.ots.aliyuncs.com\"",
+        "    tablestore_table    = \"${alicloud_ots_table.lock.table_name}\"",
+        "  EOT",
+        "}",
+        "",
+        "output \"ci_users\" {",
+        "  description = \"Names of the RAM users whose AccessKeys the pipeline's jobs use, keyed by `plan` and `apply`. Their AccessKeys are created by hand in the RAM console.\"",
+        "  value = {",
+        "    plan  = alicloud_ram_user.plan.name",
+        "    apply = alicloud_ram_user.apply.name",
+        "  }",
+        "}",
+        "",
+        "output \"people_group\" {",
+        "  description = \"Name of the RAM user group whose members may switch to the developer roles whose `developer_members` name them. Add each person's RAM user to it by hand.\"",
+        "  value       = alicloud_ram_group.people.group_name",
+        "}",
+        "",
+        "output \"audit_log_project\" {",
+        "  description = \"Name of the SLS project where the account's ActionTrail trail delivers its events, into the Logstore `actiontrail_<trail name>` that ActionTrail creates there.\"",
+        "  value       = alicloud_log_project.audit.project_name",
+        "}"
+      ],
+      "mode": 420
+    },
+    {
+      "op": "create_file",
+      "path": "bootstrap/people.tf",
+      "content": [
+        "# Purpose: Groups the RAM users of the people who work on the data lake, so that they may switch to",
+        "#   its developer roles.",
+        "# Rationale: One group for every environment rather than one per role, because a RAM user can join",
+        "#   10 groups at most. Each role's trust policy says who may switch to it.",
+        "# Security: Membership alone grants nothing: a member reaches only the roles whose trust policy",
+        "#   names them, which each environment's `developer_members` variable sets.",
+        "# Caution: Members are added by hand, so replacing or destroying the group, as changing",
+        "#   `var.name_prefix` does, drops them.",
+        "# See: https://www.alibabacloud.com/help/en/ram/product-overview/limits/",
+        "resource \"alicloud_ram_group\" \"people\" {",
+        "  group_name = \"${var.name_prefix}-people\"",
+        "  comments   = \"People who switch to the data lake's developer roles. Members are added by hand.\"",
+        "}",
+        "",
+        "# Purpose: Lets the people group's members switch to every developer role of the account.",
+        "# Security: sts:AssumeRole on roles whose name ends in -developer only: RAM also checks each role's",
+        "#   trust policy, which names the users of that environment.",
+        "resource \"alicloud_ram_policy\" \"people\" {",
+        "  policy_name = alicloud_ram_group.people.group_name",
+        "  description = \"Switch to the developer roles of the data lake of ${var.name_prefix}.\"",
+        "  policy_document = jsonencode({",
+        "    Version = \"1\"",
+        "    Statement = [{",
+        "      Effect = \"Allow\"",
+        "      Action = [\"sts:AssumeRole\"]",
+        "      # In lower case, as RAM spells a role's name, `<bucket>-developer`, in its ARN.",
+        "      Resource = [\"acs:ram::${data.alicloud_account.current.id}:role/*-developer\"]",
+        "    }]",
+        "  })",
+        "  rotate_strategy = \"DeleteOldestNonDefaultVersionWhenLimitExceeded\"",
+        "}",
+        "",
+        "# Purpose: Gives the people group the access that alicloud_ram_policy.people defines.",
+        "resource \"alicloud_ram_group_policy_attachment\" \"people\" {",
+        "  group_name  = alicloud_ram_group.people.group_name",
+        "  policy_name = alicloud_ram_policy.people.policy_name",
+        "  policy_type = \"Custom\"",
+        "}"
+      ],
+      "mode": 420
+    },
+    {
+      "op": "create_file",
+      "path": "bootstrap/providers.tf",
+      "content": [
+        "# Purpose: Connects Terraform to Alibaba Cloud in `var.region`.",
+        "# Security: Credentials come from `ALIBABA_CLOUD_ACCESS_KEY_ID`, `ALIBABA_CLOUD_ACCESS_KEY_SECRET`",
+        "#   and, with temporary STS credentials, `ALIBABA_CLOUD_SECURITY_TOKEN` in the environment, never",
+        "#   from code.",
+        "provider \"alicloud\" {",
+        "  region = var.region",
+        "}"
+      ],
+      "mode": 420
+    },
+    {
+      "op": "create_file",
+      "path": "bootstrap/state.tf",
+      "content": [
+        "# Purpose: Holds the Terraform state of every environment of the data lake, and of this",
+        "#   configuration, one object per state, such as `lake/dev/terraform.tfstate`.",
+        "# Security: Objects are encrypted at rest with OSS-managed keys, alicloud_oss_bucket_acl.state",
+        "#   keeps the bucket private, and alicloud_oss_bucket_public_access_block.state refuses any public",
+        "#   policy or ACL. State holds every attribute of the resources it manages.",
+        "# Caution: Losing an object loses Terraform's record of an environment, whose resources then need",
+        "#   importing. Versioning keeps every earlier state. Destroying the bucket fails while it holds",
+        "#   objects.",
+        "resource \"alicloud_oss_bucket\" \"state\" {",
+        "  bucket          = \"${var.name_prefix}-tfstate\"",
+        "  tags            = var.tags",
+        "  redundancy_type = var.zone_redundant_storage ? \"ZRS\" : \"LRS\"",
+        "",
+        "  server_side_encryption_rule {",
+        "    sse_algorithm = \"AES256\"",
+        "  }",
+        "",
+        "  versioning {",
+        "    status = \"Enabled\"",
+        "  }",
+        "",
+        "  lifecycle {",
+        "    # OSS converts a bucket's redundancy in place, from LRS to ZRS only, where the provider would",
+        "    # replace the bucket, so the redundancy is set only when the bucket is created.",
+        "    ignore_changes = [redundancy_type]",
+        "  }",
+        "}",
+        "",
+        "# Purpose: Keeps the state bucket private.",
+        "# Rationale: A resource of its own, because the `acl` argument of `alicloud_oss_bucket` is",
+        "#   deprecated since provider 1.220.0.",
+        "# Security: The `private` ACL refuses anonymous access; the CI users and administrators reach the",
+        "#   bucket through RAM.",
+        "resource \"alicloud_oss_bucket_acl\" \"state\" {",
+        "  bucket = alicloud_oss_bucket.state.bucket",
+        "  acl    = \"private\"",
+        "}",
+        "",
+        "# Purpose: Stops any later bucket policy or ACL from opening the state bucket to the public.",
+        "# Security: Blocks public access whatever ACL or policy is set by hand later.",
+        "resource \"alicloud_oss_bucket_public_access_block\" \"state\" {",
+        "  bucket              = alicloud_oss_bucket.state.bucket",
+        "  block_public_access = true",
+        "}",
+        "",
+        "# Purpose: Hosts the table that holds the Terraform state locks.",
+        "# Rationale: The OSS backend locks state only through a Tablestore table. A `Capacity` instance,",
+        "#   because the table holds one row per running Terraform command.",
+        "# Caution: Instance names are unique in the region across Alibaba Cloud accounts, and changing",
+        "#   `var.name_prefix` replaces the instance and its table.",
+        "resource \"alicloud_ots_instance\" \"lock\" {",
+        "  name          = \"${var.name_prefix}-tf\"",
+        "  description   = \"Terraform state locks of ${var.name_prefix}.\"",
+        "  instance_type = \"Capacity\"",
+        "  tags          = var.tags",
+        "}",
+        "",
+        "# Purpose: Holds one row per locked state while a Terraform command that writes it runs.",
+        "# Rationale: The OSS backend requires a primary key named `LockID` of type `String`.",
+        "# Caution: Deleting a row by hand while a command runs lets a second command write the same state.",
+        "resource \"alicloud_ots_table\" \"lock\" {",
+        "  instance_name = alicloud_ots_instance.lock.name",
+        "  table_name    = \"terraform_lock\"",
+        "  # Rows never expire and keep one version, so that a lock lasts until Terraform releases it.",
+        "  time_to_live = -1",
+        "  max_version  = 1",
+        "",
+        "  primary_key {",
+        "    name = \"LockID\"",
+        "    type = \"String\"",
+        "  }",
+        "}"
+      ],
+      "mode": 420
+    },
+    {
+      "op": "create_file",
+      "path": "bootstrap/terraform.tf",
+      "content": [
+        "terraform {",
+        "  # `terraform_data`, which runs the DLF role script, needs 1.4.",
+        "  required_version = \">= 1.4\"",
+        "",
+        "  required_providers {",
+        "    alicloud = {",
+        "      source  = \"aliyun/alicloud\"",
+        "      version = \"~> 2.0\"",
+        "    }",
+        "  }",
+        "}"
+      ],
+      "mode": 420
+    },
+    {
+      "op": "create_file",
+      "path": "bootstrap/users.tf",
+      "content": [
+        "locals {",
+        "  account_id     = data.alicloud_account.current.id",
+        "  lock_table_arn = \"acs:ots:${var.region}:${local.account_id}:instance/${alicloud_ots_instance.lock.name}/table/${alicloud_ots_table.lock.table_name}\"",
+        "",
+        "  # System policies that let the plan user read what a plan of the data lake refreshes, beyond",
+        "  # OSS, which alicloud_ram_policy.plan grants.",
+        "  plan_system_policies = toset([",
+        "    \"AliyunRAMReadOnlyAccess\",",
+        "    \"AliyunMaxComputeReadOnlyAccess\",",
+        "    \"AliyunROSReadOnlyAccess\",",
+        "    \"AliyunEmrServerlessSparkReadOnlyAccess\",",
+        "    \"AliyunKMSReadOnlyAccess\",",
+        "  ])",
+        "",
+        "  # System policies for every service whose resources the data lake's configuration manages.",
+        "  # Tablestore's covers the state lock table too.",
+        "  apply_system_policies = toset([",
+        "    \"AliyunOSSFullAccess\",",
+        "    \"AliyunRAMFullAccess\",",
+        "    \"AliyunMaxComputeFullAccess\",",
+        "    \"AliyunROSFullAccess\",",
+        "    \"AliyunEMRServerlessSparkFullAccess\",",
+        "    \"AliyunDLFFullAccess\",",
+        "    \"AliyunOTSFullAccess\",",
+        "    \"AliyunKMSFullAccess\",",
+        "  ])",
+        "}",
+        "",
+        "# Purpose: Reads the ID of the account, which the policies' resource names contain.",
+        "data \"alicloud_account\" \"current\" {}",
+        "",
+        "# Purpose: Runs `terraform plan` in merge request pipelines, and every other read-only job.",
+        "# Rationale: A RAM user with an AccessKey, which any CI system can use. A role that OIDC tokens",
+        "#   assume instead needs a RAM OIDC identity provider that reaches the CI system's issuer.",
+        "# Security: Its AccessKey, created by hand, is a CI variable that every branch pipeline reads, so",
+        "#   anyone who can push a branch can use it. It reads every state and writes nothing.",
+        "# Caution: Destroying the user deletes its AccessKeys, and merge request plans fail until new ones",
+        "#   are set in the CI system.",
+        "resource \"alicloud_ram_user\" \"plan\" {",
+        "  name         = \"${var.name_prefix}-terraform-plan\"",
+        "  display_name = \"${var.name_prefix}-terraform-plan\"",
+        "  comments     = \"CI jobs that plan Terraform changes. Its AccessKey is created by hand.\"",
+        "  tags         = var.tags",
+        "}",
+        "",
+        "# Purpose: Lets the plan user read the state, and the configuration of the buckets that a plan",
+        "#   refreshes.",
+        "# Security: Reads the state, its lock rows and every bucket's configuration, and no other object.",
+        "resource \"alicloud_ram_policy\" \"plan\" {",
+        "  policy_name = alicloud_ram_user.plan.name",
+        "  description = \"Read access to the Terraform state and to the OSS configuration that a plan refreshes.\"",
+        "  policy_document = jsonencode({",
+        "    Version = \"1\"",
+        "    Statement = [",
+        "      {",
+        "        Effect = \"Allow\"",
+        "        Action = [\"oss:GetObject\", \"oss:ListObjects\", \"oss:GetBucketInfo\"]",
+        "        Resource = [",
+        "          \"acs:oss:*:${local.account_id}:${alicloud_oss_bucket.state.bucket}\",",
+        "          \"acs:oss:*:${local.account_id}:${alicloud_oss_bucket.state.bucket}/*\",",
+        "        ]",
+        "      },",
+        "      {",
+        "        Effect = \"Allow\"",
+        "        # The OSS backend reads the table and the state's digest row whenever it loads a state, even",
+        "        # without a lock.",
+        "        Action   = [\"ots:DescribeTable\", \"ots:GetRow\"]",
+        "        Resource = [local.lock_table_arn]",
+        "      },",
+        "      {",
+        "        Effect = \"Allow\"",
+        "        Action = [\"oss:ListBuckets\", \"oss:GetBucket*\"]",
+        "        # Security: Every bucket of the account, because the data lake's buckets are named by its",
+        "        #   variables. These actions read a bucket's configuration, not its objects.",
+        "        Resource = [\"acs:oss:*:${local.account_id}:*\"]",
+        "      },",
+        "    ]",
+        "  })",
+        "  rotate_strategy = \"DeleteOldestNonDefaultVersionWhenLimitExceeded\"",
+        "}",
+        "",
+        "# Purpose: Gives the plan user the access that alicloud_ram_policy.plan defines.",
+        "resource \"alicloud_ram_user_policy_attachment\" \"plan\" {",
+        "  user_name   = alicloud_ram_user.plan.name",
+        "  policy_name = alicloud_ram_policy.plan.policy_name",
+        "  policy_type = \"Custom\"",
+        "}",
+        "",
+        "# Purpose: Lets the plan user read the RAM, MaxCompute, ROS, Serverless Spark and KMS resources",
+        "#   that a plan refreshes.",
+        "# Security: Read-only system policies, each on every resource of its service in the account.",
+        "resource \"alicloud_ram_user_policy_attachment\" \"plan_system\" {",
+        "  for_each = local.plan_system_policies",
+        "",
+        "  user_name   = alicloud_ram_user.plan.name",
+        "  policy_name = each.key",
+        "  policy_type = \"System\"",
+        "}",
+        "",
+        "# Purpose: Runs `terraform apply` on the protected default branch, and the plans whose saved plan",
+        "#   it applies.",
+        "# Rationale: A RAM user with an AccessKey, which any CI system can use. A role that OIDC tokens",
+        "#   assume instead needs a RAM OIDC identity provider that reaches the CI system's issuer.",
+        "# Security: Its AccessKey is a protected CI variable, which only protected branches' pipelines",
+        "#   read. With RAM full access it can grant itself anything, as deploying RAM identities requires.",
+        "# Caution: Destroying the user deletes its AccessKeys, and deployments stop until new ones are set",
+        "#   in the CI system.",
+        "resource \"alicloud_ram_user\" \"apply\" {",
+        "  name         = \"${var.name_prefix}-terraform-apply\"",
+        "  display_name = \"${var.name_prefix}-terraform-apply\"",
+        "  comments     = \"CI jobs that apply Terraform changes. Its AccessKey is created by hand.\"",
+        "  tags         = var.tags",
+        "}",
+        "",
+        "# Purpose: Lets the apply user manage every service whose resources the data lake deploys.",
+        "# Security: Full-access system policies on every resource of each service in the account,",
+        "#   including every OSS bucket, RAM identity and KMS key, not only the data lake's.",
+        "resource \"alicloud_ram_user_policy_attachment\" \"apply_system\" {",
+        "  for_each = local.apply_system_policies",
+        "",
+        "  user_name   = alicloud_ram_user.apply.name",
+        "  policy_name = each.key",
+        "  policy_type = \"System\"",
+        "}",
+        "",
+        "# Purpose: Gives the apply user the DLF role `admin`, which creating catalogs and granting data",
+        "#   permissions requires on top of `AliyunDLFFullAccess`.",
+        "# Security: DLF's `admin` role holds every data permission on every catalog of the account.",
+        "module \"apply_dlf_admin\" {",
+        "  source = \"../modules/dlf-role-member\"",
+        "",
+        "  region    = var.region",
+        "  role      = \"admin\"",
+        "  principal = \"acs:ram::${local.account_id}:user/${alicloud_ram_user.apply.name}\"",
+        "}",
+        "",
+        "# Purpose: Gives the apply user the same DLF role in each region of `var.deployment_regions`, since",
+        "#   DLF's roles are regional.",
+        "module \"apply_dlf_admin_deployments\" {",
+        "  source = \"../modules/dlf-role-member\"",
+        "  # One instance per region of var.deployment_regions other than var.region, keyed by the region.",
+        "  for_each = setsubtract(var.deployment_regions, [var.region])",
+        "",
+        "  region    = each.key",
+        "  role      = \"admin\"",
+        "  principal = \"acs:ram::${local.account_id}:user/${alicloud_ram_user.apply.name}\"",
+        "}",
+        "",
+        "# Purpose: Gives the apply user the MaxCompute tenant role `admin`, which creating the foreign",
+        "#   server of an external project takes.",
+        "# Rationale: MaxCompute authorizes its tenant-level objects, such as foreign servers, with its own",
+        "#   tenant roles, and refuses them to RAM policies alone, `AliyunMaxComputeFullAccess` included.",
+        "# Security: The role manages MaxCompute's tenant-level objects of the whole account, not only the",
+        "#   data lake's foreign servers.",
+        "# Caution: While the attachment exists, the MaxCompute console's tenant setting \"Use Account ID\" is",
+        "#   unavailable, as the provider documents.",
+        "resource \"alicloud_max_compute_tenant_role_user_attachment\" \"apply\" {",
+        "  # A RAM user's tenant account ID is `p4_` and its user ID.",
+        "  account_id  = \"p4_${alicloud_ram_user.apply.id}\"",
+        "  tenant_role = \"admin\"",
+        "}"
+      ],
+      "mode": 420
+    },
+    {
+      "op": "create_file",
+      "path": "bootstrap/variables.tf",
+      "content": [
+        "variable \"region\" {",
+        "  type        = string",
+        "  description = \"Alibaba Cloud region of the state bucket and the lock table, such as `cn-shanghai`, and of the data lake unless `deployment_regions` places it elsewhere. The state stays in this region.\"",
+        "}",
+        "",
+        "variable \"deployment_regions\" {",
+        "  type        = set(string)",
+        "  description = \"Regions of the data lake other than `region`, such as `[\\\"cn-hangzhou\\\"]`, in which the apply user also gets the DLF role `admin`. DLF must be activated in each.\"",
+        "  default     = []",
+        "}",
+        "",
+        "variable \"name_prefix\" {",
+        "  type        = string",
+        "  description = \"Prefix of this configuration's resource names: the state bucket is `<name_prefix>-tfstate`, the Tablestore instance `<name_prefix>-tf`, the users `<name_prefix>-terraform-plan` and `<name_prefix>-terraform-apply`, and the people group `<name_prefix>-people`. Bucket names are global across Alibaba Cloud, so each account needs its own. Lowercase letters, digits and hyphens, starting with a letter.\"",
+        "",
+        "  validation {",
+        "    # A Tablestore instance name has at most 16 characters, and `-tf` takes three.",
+        "    condition     = can(regex(\"^[a-z][a-z0-9-]{1,11}[a-z0-9]$\", var.name_prefix))",
+        "    error_message = \"name_prefix must be 3 to 13 lowercase letters, digits and hyphens, starting with a letter and ending with a letter or digit.\"",
+        "  }",
+        "}",
+        "",
+        "variable \"zone_redundant_storage\" {",
+        "  type        = bool",
+        "  description = \"Whether the state bucket is created zone-redundant (ZRS), so that every state of the account stays readable and writable when one zone of `region` fails, billed higher than LRS. Terraform sets the redundancy only when it creates the bucket: convert an existing bucket with ossutil's `create-bucket-data-redundancy-transition`, which OSS cannot undo.\"",
+        "  default     = false",
+        "}",
+        "",
+        "variable \"tags\" {",
+        "  type        = map(string)",
+        "  description = \"Tags for every resource here that takes them.\"",
+        "  default     = {}",
+        "}"
+      ],
+      "mode": 420
+    },
+    {
+      "op": "create_file",
+      "path": "docs/deployment.md",
+      "content": [
+        "# How to deploy the data lake",
+        "",
+        "This guide shows you how to sign in to an Alibaba Cloud account, set the account up once, plan and apply an environment from your machine, and add an environment. Each environment is one Terraform state in its account's state bucket, with its variables in one file:",
+        "",
+        "| File | Holds |",
+        "| --- | --- |",
+        "| `accounts/<account>/environments/<environment>/lake.tfvars` | The variables of the state `lake/<environment>` |",
+        "| `accounts/<account>/backend.oss.tfbackend` | Where the account's states live: its state bucket and lock table |",
+        "| `accounts/<account>/bootstrap.tfvars` | The variables of [`bootstrap/`](../bootstrap/), applied once per account by hand |",
+        "",
+        [
+          "The first environment is `",
+          {
+            "answer": "environment"
+          },
+          "`, in the `",
+          {
+            "answer": "account"
+          },
+          "` account. The defaults of the variables in the root's `.tf` files are its values."
+        ],
+        "",
+        "## Sign in to an account",
+        "",
+        "Terraform reads its credentials from `ALIBABA_CLOUD_ACCESS_KEY_ID`, `ALIBABA_CLOUD_ACCESS_KEY_SECRET` and, for temporary credentials, `ALIBABA_CLOUD_SECURITY_TOKEN`. To take them from an Alibaba Cloud CLI profile, without keeping an AccessKey on your machine, sign the CLI in through your browser once, with a profile named after the account:",
+        "",
+        "```sh",
+        [
+          "aliyun configure --mode OAuth --profile ",
+          {
+            "answer": "account"
+          }
+        ],
+        "```",
+        "",
+        [
+          "Then create `mise.",
+          {
+            "answer": "account"
+          },
+          ".local.toml` at the root of the repository, which git ignores. It gives Terraform the profile's temporary credentials, and has the CLI renew them once they expire, with [jq](https://jqlang.org/):"
+        ],
+        "",
+        "```toml",
+        "[env]",
+        [
+          "ALIBABA_CLOUD_PROFILE = \"",
+          {
+            "answer": "account"
+          },
+          "\""
+        ],
+        "# Terraform's state backend and the modules' scripts cannot sign in with a profile, so they get the",
+        "# profile's temporary credentials. Once those have expired, the first command has the CLI renew them.",
+        [
+          "ALIBABA_CLOUD_ACCESS_KEY_ID = { value = \"{{ exec(command='aliyun configure get --profile ",
+          {
+            "answer": "account"
+          },
+          " | jq -e \\\".sts_expiration > now\\\" > /dev/null || aliyun sts GetCallerIdentity --profile ",
+          {
+            "answer": "account"
+          },
+          " > /dev/null; aliyun configure get --profile ",
+          {
+            "answer": "account"
+          },
+          " | jq -r .access_key_id') }}\", redact = true }"
+        ],
+        [
+          "ALIBABA_CLOUD_ACCESS_KEY_SECRET = { value = \"{{ exec(command='aliyun configure get --profile ",
+          {
+            "answer": "account"
+          },
+          " | jq -r .access_key_secret') }}\", redact = true }"
+        ],
+        [
+          "ALIBABA_CLOUD_SECURITY_TOKEN = { value = \"{{ exec(command='aliyun configure get --profile ",
+          {
+            "answer": "account"
+          },
+          " | jq -r .sts_token') }}\", redact = true }"
+        ],
+        "```",
+        "",
+        "mise loads the file when `MISE_ENV` names the account. To make the account this checkout's default, create `.miserc.local.toml`, which git ignores too:",
+        "",
+        "```toml",
+        [
+          "env = [\"",
+          {
+            "answer": "account"
+          },
+          "\"]"
+        ],
+        "```",
+        "",
+        "To choose another account for one command, run it through `mise -E <account> exec -- …`.",
+        "",
+        "## Set up an account",
+        "",
+        "Do this once per Alibaba Cloud account, before its first environment.",
+        "",
+        "1. Write `accounts/<account>/bootstrap.tfvars`, then apply `bootstrap/` with an administrator's credentials, as its [README](../bootstrap/README.md#usage) shows for a new account. It creates the state bucket and lock table, the plan and apply users of a pipeline, and the people group, and gives the apply user the DLF role `admin` and the MaxCompute tenant role `admin`.",
+        "2. Write `accounts/<account>/backend.oss.tfbackend` from the `backend_config` output of `bootstrap/`, and commit it with `bootstrap.tfvars`.",
+        "3. Add the RAM users of the people who work on the data lake to the group that the `people_group` output of `bootstrap/` names. Its members may switch to the developer roles whose `developer_members` name them.",
+        "4. Do the console steps of each feature that the configuration has, which the other guides in this directory list.",
+        "",
+        "## Plan and apply an environment",
+        "",
+        "From the root of the repository, with the account's credentials, initialise Terraform against the environment's state, then plan and apply with its variables:",
+        "",
+        "```sh",
+        [
+          "terraform init -reconfigure -backend-config=accounts/",
+          {
+            "answer": "account"
+          },
+          "/backend.oss.tfbackend -backend-config=prefix=lake/",
+          {
+            "answer": "environment"
+          }
+        ],
+        [
+          "terraform plan -var-file=accounts/",
+          {
+            "answer": "account"
+          },
+          "/environments/",
+          {
+            "answer": "environment"
+          },
+          "/lake.tfvars -out=",
+          {
+            "answer": "environment"
+          },
+          ".tfplan"
+        ],
+        [
+          "terraform apply ",
+          {
+            "answer": "environment"
+          },
+          ".tfplan"
+        ],
+        "```",
+        "",
+        "The state lives in the bucket, and Tablestore locks it while a command writes it, so any checkout or git worktree plans against the same state once initialised.",
+        "",
+        "MaxCompute makes the identity that creates a project its Super_Administrator, and only an administrator of a project adds its users, as Terraform does for the developer role. Create each environment as the identity that applies its later changes: the pipeline's apply user, where a pipeline deploys the environment.",
+        "",
+        "## Add an environment",
+        "",
+        "1. Create `accounts/<account>/environments/<environment>/lake.tfvars`, for a new account after setting it up. Set every name that must be unique across Alibaba Cloud or the account, such as `bucket_name`, and `maxcompute_project_name` and `dlf_catalog_name` where the configuration has them, and any other variable whose default does not suit the environment:",
+        "",
+        "   ```hcl",
+        [
+          "   bucket_name = \"",
+          {
+            "answer": "bucket_name"
+          },
+          "-prod\""
+        ],
+        "   ```",
+        "",
+        "2. Plan and apply it, with `prefix=lake/<environment>` and its variables file."
+      ],
+      "mode": 420
+    },
+    {
+      "op": "create_file",
+      "path": "modules/dlf-role-member/README.md",
+      "content": [
+        "# dlf-role-member",
+        "",
+        "Gives a RAM user or role one of DLF's roles, such as `admin`, by running `dlf_role_member.py` through the DLF API. DLF checks its data permissions apart from RAM policies, and creating a catalog or granting data permissions needs the DLF role `admin` or `super_administrator`, which neither the alicloud provider nor ROS can assign.",
+        "",
+        "## Usage",
+        "",
+        "```hcl",
+        "module \"apply_dlf_admin\" {",
+        "  source = \"../modules/dlf-role-member\"",
+        "",
+        "  region    = \"cn-hangzhou\"",
+        "  role      = \"admin\"",
+        "  principal = \"acs:ram::123456789012:user/example-terraform-apply\"",
+        "}",
+        "```",
+        "",
+        "The role is found in the account of `principal`, as `acs:dlf::<account ID>:role/<role>`.",
+        "",
+        "## Prerequisites",
+        "",
+        "- [uv](https://docs.astral.sh/uv/) on the machine that runs Terraform. It installs the script's pinned dependencies, and a Python from 3.10 to 3.13 for them if needed, on first use.",
+        "- DLF activated in `region`.",
+        "- An identity for Terraform allowed to call DLF's `RefreshUserSync`, `ListUserRoles`, `GrantRoleToUsers` and `RevokeRoleFromUsers`.",
+        "",
+        "## Security",
+        "",
+        "- The principal gets every data permission that the DLF role carries, on every catalog of the account in `region`, on top of its RAM policies. `admin` covers every database and table.",
+        "- The script authenticates with `ALIBABA_CLOUD_ACCESS_KEY_ID`, `ALIBABA_CLOUD_ACCESS_KEY_SECRET` and, with temporary STS credentials, `ALIBABA_CLOUD_SECURITY_TOKEN` from Terraform's environment. Before granting, it asks DLF to sync the account's RAM identities, so that a role created in the same apply is found.",
+        "",
+        "## Operations",
+        "",
+        "- Destroying the module, or changing any input, revokes the role, so for a moment during a change the principal holds none.",
+        "- The script runs only when an input changes, so a role granted or revoked in the DLF console does not show in a plan.",
+        "",
+        "<!-- BEGIN_TF_DOCS -->",
+        "",
+        "",
+        "## Providers",
+        "",
+        "| Name | Version |",
+        "| ---- | ------- |",
+        "| <a name=\"provider_terraform\"></a> [terraform](#provider\\_terraform) | n/a |",
+        "",
+        "## Resources",
+        "",
+        "| Name | Type |",
+        "| ---- | ---- |",
+        "| [terraform_data.member](https://registry.terraform.io/providers/hashicorp/terraform/latest/docs/resources/data) | resource |",
+        "",
+        "## Inputs",
+        "",
+        "| Name | Description | Type | Default | Required |",
+        "| ---- | ----------- | ---- | ------- | :------: |",
+        "| <a name=\"input_principal\"></a> [principal](#input\\_principal) | RAM user or role that receives the DLF role: `acs:ram::<account ID>:user/<name>` or `acs:ram::<account ID>:role/<name>`. | `string` | n/a | yes |",
+        "| <a name=\"input_region\"></a> [region](#input\\_region) | Region whose DLF the role is granted in, such as `cn-hangzhou`. | `string` | n/a | yes |",
+        "| <a name=\"input_role\"></a> [role](#input\\_role) | Name of the DLF role to grant, such as `admin`, as DLF's role list in its console names it. | `string` | n/a | yes |",
+        "<!-- END_TF_DOCS -->"
+      ],
+      "mode": 420
+    },
+    {
+      "op": "create_file",
+      "path": "modules/dlf-role-member/dlf_role_member.py",
+      "content": [
+        "# /// script",
+        "# requires-python = \">=3.10,<3.14\"",
+        "# dependencies = [\"alibabacloud-dlfnext20250310==3.10.1\"]",
+        "# ///",
+        "\"\"\"Give a RAM user or role one of DLF's roles, such as `admin`, or take it away.",
+        "",
+        "`main.tf` runs `apply` when the definition is new or changed, and `revoke` when it is destroyed or",
+        "replaced. `apply` grants the role unless the principal already holds it; `revoke` removes it.",
+        "",
+        "DLF checks its data permissions apart from RAM policies, and granting them, or creating a catalog,",
+        "needs the DLF role `super_administrator` or `admin`. No Terraform resource or ROS resource type",
+        "assigns DLF roles, so this script calls DLF's `GrantRoleToUsers` and `RevokeRoleFromUsers`.",
+        "",
+        "Reads the definition from `DLF_ROLE_MEMBER` (JSON: `region`, `role`, the DLF role's name, and",
+        "`principal`, `acs:ram::<account ID>:user/<name>` or `acs:ram::<account ID>:role/<name>`), and the",
+        "access key from the `ALIBABA_CLOUD_*` variables that the Terraform provider reads.",
+        "\"\"\"",
+        "",
+        "import json",
+        "import os",
+        "import sys",
+        "import time",
+        "",
+        "from alibabacloud_dlfnext20250310 import models",
+        "from alibabacloud_dlfnext20250310.client import Client",
+        "from alibabacloud_tea_openapi import utils_models",
+        "from darabonba.policy.retry import RetryOptions",
+        "",
+        "# DLF syncs RAM identities in the background; about 30 seconds is typical, as ROS's own grants",
+        "# wait, so the grant is retried for up to two minutes.",
+        "SYNC_ATTEMPTS = 12",
+        "SYNC_WAIT_SECONDS = 10",
+        "",
+        "# The route from the pipeline's runners to Alibaba Cloud's endpoints in China sometimes drops a",
+        "# connection. A call whose connection fails is tried again, up to five times in all over about half",
+        "# a minute; an error that the service returns is not.",
+        "RETRY = RetryOptions({\"retryable\": True, \"retryCondition\": [{",
+        "    \"maxAttempts\": 5,",
+        "    \"exception\": [\"RetryError\"],",
+        "    \"backoff\": {\"policy\": \"ExponentialWithEqualJitter\", \"period\": 1000, \"cap\": 10000},",
+        "}]})",
+        "",
+        "",
+        "class ScriptError(Exception):",
+        "    \"\"\"The definition or the environment is invalid, or DLF refused a request.\"\"\"",
+        "",
+        "",
+        "def dlf_client(region: str) -> Client:",
+        "    try:",
+        "        config = utils_models.Config(",
+        "            access_key_id=os.environ[\"ALIBABA_CLOUD_ACCESS_KEY_ID\"],",
+        "            access_key_secret=os.environ[\"ALIBABA_CLOUD_ACCESS_KEY_SECRET\"],",
+        "            security_token=os.environ.get(\"ALIBABA_CLOUD_SECURITY_TOKEN\") or None,",
+        "            region_id=region,",
+        "            retry_options=RETRY,",
+        "        )",
+        "    except KeyError as missing:",
+        "        raise ScriptError(f\"environment variable {missing.args[0]} is not set\")",
+        "    return Client(config)",
+        "",
+        "",
+        "def role_principal(definition: dict) -> str:",
+        "    \"\"\"The DLF role's principal, in the account of the RAM principal it is granted to.\"\"\"",
+        "    account_id = definition[\"principal\"].split(\":\")[3]",
+        "    return f\"acs:dlf::{account_id}:role/{definition['role']}\"",
+        "",
+        "",
+        "def unknown_principal(error: Exception) -> bool:",
+        "    \"\"\"Whether DLF refused a call because it has not synced the RAM principal yet.\"\"\"",
+        "    return getattr(error, \"statusCode\", None) == 404",
+        "",
+        "",
+        "def held_roles(client: Client, principal: str) -> set[str]:",
+        "    \"\"\"The principals of every DLF role that `principal` holds; none while DLF does not know it.\"\"\"",
+        "    found, page_token = set(), None",
+        "    while True:",
+        "        try:",
+        "            body = client.list_user_roles(",
+        "                models.ListUserRolesRequest(user_principal=principal, max_results=100, page_token=page_token)",
+        "            ).body",
+        "        except Exception as error:",
+        "            if unknown_principal(error):",
+        "                return set()",
+        "            raise",
+        "        found |= {role.role_principal for role in body.roles or []}",
+        "        page_token = body.next_page_token",
+        "        if not page_token:",
+        "            return found",
+        "",
+        "",
+        "def apply(client: Client, definition: dict) -> list[str]:",
+        "    principal, role = definition[\"principal\"], role_principal(definition)",
+        "    if role in held_roles(client, principal):",
+        "        return [\"up to date\"]",
+        "    # DLF only knows the RAM identities it has synced, so a role created in the same apply is not",
+        "    # found until a refresh, which completes in the background, has reached it.",
+        "    client.refresh_user_sync()",
+        "    for attempt in range(SYNC_ATTEMPTS):",
+        "        try:",
+        "            client.grant_role_to_users(models.GrantRoleToUsersRequest(role_principal=role, user_principals=[principal]))",
+        "            break",
+        "        except Exception as error:",
+        "            if not unknown_principal(error) or attempt == SYNC_ATTEMPTS - 1:",
+        "                raise",
+        "            time.sleep(SYNC_WAIT_SECONDS)",
+        "    if role not in held_roles(client, principal):",
+        "        raise ScriptError(f\"DLF accepted the grant, but {principal} does not hold {role}\")",
+        "    return [f\"granted {definition['role']}\"]",
+        "",
+        "",
+        "def revoke(client: Client, definition: dict) -> list[str]:",
+        "    principal, role = definition[\"principal\"], role_principal(definition)",
+        "    if role not in held_roles(client, principal):",
+        "        return [f\"does not hold {definition['role']}\"]",
+        "    client.revoke_role_from_users(models.RevokeRoleFromUsersRequest(role_principal=role, user_principals=[principal]))",
+        "    return [f\"revoked {definition['role']}\"]",
+        "",
+        "",
+        "def main() -> int:",
+        "    if len(sys.argv) != 2 or sys.argv[1] not in (\"apply\", \"revoke\"):",
+        "        print(\"usage: dlf_role_member.py apply|revoke\", file=sys.stderr)",
+        "        return 2",
+        "    if \"DLF_ROLE_MEMBER\" not in os.environ:",
+        "        print(\"environment variable DLF_ROLE_MEMBER is not set\", file=sys.stderr)",
+        "        return 1",
+        "    definition = json.loads(os.environ[\"DLF_ROLE_MEMBER\"])",
+        "    label = f\"{definition['principal']}: DLF role {definition['role']}\"",
+        "    try:",
+        "        client = dlf_client(definition[\"region\"])",
+        "        actions = (apply if sys.argv[1] == \"apply\" else revoke)(client, definition)",
+        "    except Exception as error:",
+        "        print(f\"{label}: {error}\", file=sys.stderr)",
+        "        return 1",
+        "    for action in actions:",
+        "        print(f\"{label}: {action}\")",
+        "    return 0",
+        "",
+        "",
+        "if __name__ == \"__main__\":",
+        "    sys.exit(main())"
+      ],
+      "mode": 420
+    },
+    {
+      "op": "create_file",
+      "path": "modules/dlf-role-member/main.tf",
+      "content": [
+        "locals {",
+        "  definition = {",
+        "    region    = var.region",
+        "    role      = var.role",
+        "    principal = var.principal",
+        "  }",
+        "}",
+        "",
+        "# Purpose: Gives `var.principal` the DLF role `var.role`, by running `dlf_role_member.py` whenever",
+        "#   the definition changes.",
+        "# Rationale: A script, because neither the alicloud provider nor ROS assigns DLF roles.",
+        "# Security: Grants every data permission that the DLF role carries, on every catalog of the account",
+        "#   in `var.region`, on top of the principal's RAM policies. The script authenticates with the",
+        "#   `ALIBABA_CLOUD_*` credentials in Terraform's environment.",
+        "# Caution: Replacing or destroying this resource revokes the role, so for a moment during a change",
+        "#   the principal holds none.",
+        "resource \"terraform_data\" \"member\" {",
+        "  input            = local.definition",
+        "  triggers_replace = local.definition",
+        "",
+        "  provisioner \"local-exec\" {",
+        "    command = \"uv run --locked --quiet --script '${path.module}/dlf_role_member.py' apply\"",
+        "    environment = {",
+        "      DLF_ROLE_MEMBER = jsonencode(self.input)",
+        "    }",
+        "  }",
+        "",
+        "  provisioner \"local-exec\" {",
+        "    when    = destroy",
+        "    command = \"uv run --locked --quiet --script '${path.module}/dlf_role_member.py' revoke\"",
+        "    environment = {",
+        "      DLF_ROLE_MEMBER = jsonencode(self.input)",
+        "    }",
+        "  }",
+        "}"
+      ],
+      "mode": 420
+    },
+    {
+      "op": "create_file",
+      "path": "modules/dlf-role-member/variables.tf",
+      "content": [
+        "variable \"region\" {",
+        "  type        = string",
+        "  description = \"Region whose DLF the role is granted in, such as `cn-hangzhou`.\"",
+        "}",
+        "",
+        "variable \"role\" {",
+        "  type        = string",
+        "  description = \"Name of the DLF role to grant, such as `admin`, as DLF's role list in its console names it.\"",
+        "}",
+        "",
+        "variable \"principal\" {",
+        "  type        = string",
+        "  description = \"RAM user or role that receives the DLF role: `acs:ram::<account ID>:user/<name>` or `acs:ram::<account ID>:role/<name>`.\"",
+        "",
+        "  validation {",
+        "    condition     = can(regex(\"^acs:ram::[0-9]+:(user|role)/.+$\", var.principal))",
+        "    error_message = \"principal must be acs:ram::<account ID>:user/<name> or acs:ram::<account ID>:role/<name>.\"",
+        "  }",
+        "}"
+      ],
+      "mode": 420
+    }
+  ],
+  "hooks": [
+    {
+      "id": "terraform-init-bootstrap",
+      "phase": "post",
+      "effect": "setup",
+      "label": "Install the bootstrap configuration's Terraform providers",
+      "description": "Runs terraform init without a backend in bootstrap/, which downloads its providers and writes bootstrap/.terraform.lock.hcl and needs no credentials; it runs before base's git-commit so the lock file is in the first commit, and again when a .tf file of bootstrap/ changes.",
+      "action": "terraform -chdir=bootstrap init -input=false -backend=false",
+      "after": [
+        "mise-install"
+      ],
+      "before": [
+        "git-commit"
+      ],
+      "inputs": [
+        "glob:bootstrap/*.tf"
+      ]
+    }
+  ]
+}

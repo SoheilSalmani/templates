@@ -33,7 +33,7 @@
             "TENCENTCLOUD_SECRET_KEY = \"...\""
           ],
           "added": [
-            "Terraform for the project's Alibaba Cloud resources, in the `.tf` files at the root.",
+            "Terraform for the project's Alibaba Cloud resources, in the `.tf` files at the root. The guides in [`docs/`](docs/) cover the console steps that each part needs before its first apply, and how people, pipelines and engines reach it.",
             "",
             "## Setup",
             "",

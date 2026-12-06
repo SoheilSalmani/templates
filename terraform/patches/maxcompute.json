@@ -1,54 +1,122 @@
 {
-  "title": "MaxCompute console steps",
-  "description": "Adds a README section on the MaxCompute project: activating MaxCompute in the console before the first apply, since Terraform cannot, the permissions the Terraform identity needs, why the bucket and the project share a region, who can use the project, and the outputs a dbt project on MaxCompute reads.",
+  "title": "MaxCompute guide",
+  "description": "Adds docs/maxcompute.md, a guide to activating MaxCompute and the permissions Terraform needs before the first apply, the outputs and profile targets that point dbt at the project as the developer role, project data protection, and querying the project with the maxc CLI.",
   "depends_on": [
     "alicloud"
   ],
   "when": "use_maxcompute",
   "ops": [
     {
-      "op": "modify_file",
-      "path": "README.md",
-      "hunks": [
-        {
-          "context_before": [
-            "```",
-            ""
-          ],
-          "removed": [],
-          "added": [
-            "## MaxCompute",
-            "",
-            [
-              "`maxcompute.tf` creates the MaxCompute project `",
-              {
-                "answer": "maxcompute_project"
-              },
-              "`, which dbt-maxcompute builds into, and a RAM role that lets MaxCompute read and write the bucket through OSS external tables, and no other bucket. Before the first apply:"
-            ],
-            "",
-            [
-              "1. Activate MaxCompute (pay-as-you-go) in `",
-              {
-                "answer": "region"
-              },
-              "` from the Alibaba Cloud console. Terraform cannot: the API that did it has been retired."
-            ],
-            "2. Give the identity Terraform runs as permission to manage OSS buckets, RAM roles and policies, and MaxCompute projects.",
-            "",
-            "MaxCompute only reads buckets in its own region, and is not offered in every region, `cn-guangzhou` among them, so the bucket and the project share the region.",
-            "",
-            "The project has schemas (`project.schema.table`), which dbt-maxcompute needs; a project cannot go back to two tiers. The account that created the project can use it. Anyone else needs a MaxCompute role in the project, such as `admin`, from the MaxCompute console or with `alicloud_max_compute_role_user_attachment`.",
-            "",
-            "A dbt project on MaxCompute takes its profile and external tables from the outputs `maxcompute_project`, `maxcompute_endpoint`, `maxcompute_oss_role_arn` and `oss_location`.",
-            ""
-          ],
-          "context_after": [
-            "## Changing the infrastructure",
-            ""
-          ]
-        }
-      ]
+      "op": "create_file",
+      "path": "docs/maxcompute.md",
+      "content": [
+        "# How to set up the MaxCompute project",
+        "",
+        [
+          "This guide shows you how to prepare an Alibaba Cloud account for the MaxCompute project `",
+          {
+            "answer": "maxcompute_project"
+          },
+          "` that `maxcompute.tf` creates, how to point a dbt project at it, and how to query it from a terminal. MaxCompute is the warehouse that dbt-maxcompute builds into, and it reads and writes the bucket through OSS external tables, as a RAM role limited to the bucket."
+        ],
+        "",
+        "## Before the first apply",
+        "",
+        [
+          "1. Activate MaxCompute, pay-as-you-go, in `",
+          {
+            "answer": "region"
+          },
+          "` from the [MaxCompute console](https://maxcompute.console.aliyun.com/). Terraform cannot: the API that did it has been retired."
+        ],
+        "2. Give the identity that Terraform runs as permission to manage OSS buckets, RAM roles and policies, and MaxCompute projects, such as with the `AliyunOSSFullAccess`, `AliyunRAMFullAccess` and `AliyunMaxComputeFullAccess` policies.",
+        "",
+        "MaxCompute reads only buckets in its own region, and is not offered in every region, `cn-guangzhou` among them, so the bucket and the project share the region.",
+        "",
+        "The identity that creates the project becomes its Super_Administrator, and only an administrator of the project may add the developer role as a user, as Terraform does. Apply later changes as that identity, or as one that holds an administrator role in the project.",
+        "",
+        "## Point dbt at the project",
+        "",
+        "The project has schemas (`project.schema.table`), which dbt-maxcompute needs; a project cannot go back to two tiers. A dbt project takes its profile and its external tables from these outputs:",
+        "",
+        "| Output | Where dbt uses it |",
+        "| --- | --- |",
+        "| `maxcompute_project` | The profile's `project` |",
+        "| `maxcompute_endpoint` | The profile's `endpoint` |",
+        "| `maxcompute_oss_role_arn` | `odps.properties.rolearn` of every external table |",
+        "| `oss_location` | The root of every external table's `LOCATION` |",
+        "",
+        "People and pipelines run dbt as the developer role. It is a user of the project with the project role `developer`, which lists, reads and changes every schema and table, those that dbt creates later included, but neither grants a role nor adds a user. [How to give a person or a pipeline access to the data lake](developer-role.md) shows how to let someone assume it.",
+        "",
+        "To run dbt from your machine as the role, give your own target the `chain` credential type, which reads the Alibaba Cloud CLI's profiles:",
+        "",
+        "```yaml",
+        "dev:",
+        "  type: maxcompute",
+        [
+          "  project: ",
+          {
+            "answer": "maxcompute_project"
+          }
+        ],
+        [
+          "  endpoint: https://service.",
+          {
+            "answer": "region"
+          },
+          ".maxcompute.aliyun.com/api"
+        ],
+        "  schema: default",
+        "  auth_type: chain",
+        "```",
+        "",
+        "Then run dbt with the profile that assumes the role. The chain reads `ALIBABA_CLOUD_ACCESS_KEY_ID` and `ALIBABA_CLOUD_ACCESS_KEY_SECRET` before any profile, so unset them first, and use `alibabacloud-credentials` 1.0.4 or later, which dbt-maxcompute itself does not require:",
+        "",
+        "```sh",
+        "ALIBABA_CLOUD_PROFILE=lake-developer dbt debug",
+        "```",
+        "",
+        "In a pipeline, give the target the `ram_role_arn` credential type, so that dbt assumes the developer role with the CI user's AccessKey rather than acting as the CI user. The credentials default to empty, so that a merge request's pipeline, which protected variables do not reach, can still run `dbt parse` with this target:",
+        "",
+        "```yaml",
+        "ci:",
+        "  type: maxcompute",
+        "  project: \"{{ env_var('MAXCOMPUTE_PROJECT') }}\"",
+        "  endpoint: \"{{ env_var('MAXCOMPUTE_ENDPOINT') }}\"",
+        "  schema: \"{{ env_var('DBT_SCHEMA', 'default') }}\"",
+        "  auth_type: ram_role_arn",
+        "  access_key_id: \"{{ env_var('ALIBABA_CLOUD_ACCESS_KEY_ID', '') }}\"",
+        "  access_key_secret: \"{{ env_var('ALIBABA_CLOUD_ACCESS_KEY_SECRET', '') }}\"",
+        "  role_arn: \"{{ env_var('ALIBABA_CLOUD_ROLE_ARN', '') }}\"",
+        "  role_session_name: \"ci-{{ env_var('CI_PIPELINE_ID', 'local') }}\"",
+        "  threads: 4",
+        "```",
+        "",
+        "## Keep data inside the project",
+        "",
+        "To stop data from leaving the project, set `maxcompute_project_protection` to `true`. MaxCompute's project data protection then refuses to copy a table into another project or to download one through Tunnel, and only packages share tables ([Project data protection](https://www.alibabacloud.com/help/en/maxcompute/user-guide/project-data-protection)).",
+        "",
+        "## Query the project from a terminal",
+        "",
+        "[`maxc`](https://www.alibabacloud.com/help/en/maxcompute/user-guide/maxcompute-cli), the MaxCompute CLI, queries and inspects the project from a terminal or a script. With mise 2026.10.12 or later, install it for yourself in `mise.local.toml`, on a Python 3.13 of its own:",
+        "",
+        "```sh",
+        "mise use --path mise.local.toml 'pypi:maxc-cli[python=3.13]@0.9.4'",
+        "```",
+        "",
+        "It reads its credentials from the same environment variables as Terraform, and the project and endpoint from `MAXCOMPUTE_PROJECT` and `MAXCOMPUTE_ENDPOINT`, which the outputs give:",
+        "",
+        "```sh",
+        "export MAXCOMPUTE_PROJECT=\"$(terraform output -raw maxcompute_project)\"",
+        "export MAXCOMPUTE_ENDPOINT=\"$(terraform output -raw maxcompute_endpoint)\"",
+        "maxc auth whoami",
+        "maxc query cost \"SELECT * FROM my_table\"",
+        "maxc query \"SELECT * FROM my_table LIMIT 10\" --format table",
+        "```",
+        "",
+        "`maxc auth whoami` succeeds even when MaxCompute rejects the key; its `authenticated` field says whether the connection works. `maxc` refuses a statement that writes, such as `CREATE TABLE` or `INSERT`, unless the command has `--force`, and `--cost-check <CU>` refuses a query whose estimate exceeds that many compute units. A three-part name, `project.schema.table`, needs `SET odps.namespace.schema=true;` at the start of the statement."
+      ],
+      "mode": 420
     }
   ]
 }

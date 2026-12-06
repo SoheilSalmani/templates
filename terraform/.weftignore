@@ -33,7 +33,9 @@ crash.*.log
 # They may hold an environment's values or secrets.
 *.tfvars
 *.tfvars.json
+# except those under accounts/, which the remote-state patch creates
+!/accounts/**/*.tfvars
 
-# Script lock file (uv)
-# The uv-lock hook writes it.
-iceberg_table.py.lock
+# Script lock files (uv)
+# The uv-lock hook writes them.
+*.py.lock

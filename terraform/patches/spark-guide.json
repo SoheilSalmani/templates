@@ -1,0 +1,45 @@
+{
+  "title": "Serverless Spark guide",
+  "description": "Adds docs/spark.md, a guide to activating Serverless Spark, running a job in the workspace as the developer role, what the job role may do, and the workspace's costs and replacements.",
+  "depends_on": [
+    "alicloud"
+  ],
+  "when": "use_spark",
+  "ops": [
+    {
+      "op": "create_file",
+      "path": "docs/spark.md",
+      "content": [
+        "# How to run Spark jobs on the catalog",
+        "",
+        "This guide shows you how to prepare an Alibaba Cloud account for the EMR Serverless Spark workspace that `spark.tf` creates, and how to run a job in it. The workspace has the DLF catalog attached, and every job run runs as one RAM role, the `spark_job_role_arn` output, which reads the bucket and reads, creates and writes the catalog's tables.",
+        "",
+        "## Before the first apply",
+        "",
+        [
+          "1. Activate EMR Serverless Spark in `",
+          {
+            "answer": "region"
+          },
+          "` from the [EMR console](https://emr-next.console.aliyun.com/), which creates its service-linked role `AliyunServiceRoleForEMRServerlessSpark` on first use."
+        ],
+        "2. Give the identity that Terraform runs as permission to manage ROS stacks, because ROS creates the workspace with the caller's own credentials, and the `AliyunEMRServerlessSparkFullAccess` policy.",
+        "",
+        "## Run a job",
+        "",
+        "Upload the job's code to the bucket, then start a job run in the workspace that the `spark_workspace` output names, from the workspace's page in the EMR console or with the `StartJobRun` API, which takes the workspace's ID; `ListWorkspaces` finds it by name. The developer role may start, follow and cancel job runs: it is a member of the workspace with the workspace role `DataEngineering`, and its RAM policy allows `ListWorkspaces`, `StartJobRun`, `GetJobRun`, `ListJobRuns` and `CancelJobRun`.",
+        "",
+        "A job reads and writes the catalog's tables without an AccessKey, through the attached catalog. DLF checks every job's catalog calls against the job role, whoever submitted the job, so whoever starts a job writes what the job role may: every table of the catalog, which it may neither drop nor create a database in. To give a job more, grant the job role in `dlf_catalog_permissions`.",
+        "",
+        "Serverless Spark keeps each job run's logs and event logs under the workspace's ID in the bucket, where the job role writes them.",
+        "",
+        "## Costs and changes",
+        "",
+        "- The workspace is pay-as-you-go: it bills the compute units its job runs use, up to `spark_workspace_cu` at once, and nothing while no job runs.",
+        "- Changing the bucket, the job role or the catalog replaces the workspace under a new ID, which deletes its job runs' history; Terraform makes the developer role its member again. Only `spark_workspace_cu` changes in place.",
+        "- Serverless Spark has no API that removes a member, so removing the workspace leaves the developer role's membership, which the EMR console removes."
+      ],
+      "mode": 420
+    }
+  ]
+}

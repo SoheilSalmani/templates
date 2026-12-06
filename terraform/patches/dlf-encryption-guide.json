@@ -1,0 +1,56 @@
+{
+  "title": "Table encryption guide",
+  "description": "Adds docs/table-encryption.md, a guide to buying the KMS instance and granting what the catalog's key needs, creating encrypted tables, and the limits of encryption once a table uses the key.",
+  "depends_on": [
+    "alicloud"
+  ],
+  "when": "use_dlf_encryption",
+  "ops": [
+    {
+      "op": "create_file",
+      "path": "docs/table-encryption.md",
+      "content": [
+        "# How to encrypt the catalog's tables",
+        "",
+        "This guide shows you how to give the DLF catalog a KMS key of its own, with which DLF encrypts the tables created from then on with the table option `oss.sse.kms.enabled`. `dlf_encryption.tf` creates the key and sets it on the catalog; [`modules/dlf-catalog-encryption`](../modules/dlf-catalog-encryption/) describes how.",
+        "",
+        "## Before the first apply",
+        "",
+        [
+          "1. Buy a software key management instance in `",
+          {
+            "answer": "region"
+          },
+          "` from the [KMS console](https://yundun.console.alibabacloud.com/?p=kms), with room in its key quota for the key and a new version every year, when KMS rotates the key. Every environment of the account can share the instance."
+        ],
+        [
+          "2. Set `kms_instance_id` to the instance's ID, `",
+          {
+            "answer": "kms_instance_id"
+          },
+          "` here."
+        ],
+        "3. Give the identity that Terraform runs as the `AliyunKMSFullAccess` policy, and the DLF calls `GetCatalog`, `GetCatalogKmsGrants`, `VerifyCatalogKms` and `AlterCatalog` with the DLF data permission `ALTER` on the catalog, which `AliyunDLFFullAccess` and the DLF role `admin` give.",
+        "4. Ask DLF's support which engine and client versions write encrypted tables, because DLF supports only some.",
+        "",
+        "## Encrypt a table",
+        "",
+        "A table is encrypted only when it is created with the option. In Spark SQL, set it in `TBLPROPERTIES`:",
+        "",
+        "```sql",
+        "CREATE TABLE sales.orders (order_id BIGINT, amount DECIMAL(18, 4))",
+        "TBLPROPERTIES ('oss.sse.kms.enabled' = 'true');",
+        "```",
+        "",
+        "A table that Terraform defines sets it in its `options`, as `\"oss.sse.kms.enabled\" = \"true\"`, and Terraform creates it only once the catalog holds the key. Every other table of the catalog stays unencrypted, and a table created without the option stays so: encrypting it means creating a new table with the option and copying its rows into it.",
+        "",
+        "## What to watch",
+        "",
+        "- While the catalog holds an encrypted table, recycle bin included, DLF refuses to change or remove its key, so a new `kms_instance_id` fails to apply.",
+        "- Disabling or deleting the key, or taking DLF's statement out of its policy, stops every write to an encrypted table and makes its data unreadable. Deletion protection makes destroying the key fail until someone lifts it in the KMS console.",
+        "- DLF's automatic compaction skips encrypted tables, so a table written often accumulates small files."
+      ],
+      "mode": 420
+    }
+  ]
+}

@@ -1,0 +1,83 @@
+{
+  "title": "External project guide",
+  "description": "Adds docs/external-project.md, a guide to the ticket, service-linked role and tenant role that the external project needs, querying the catalog's tables through it from MaxCompute SQL and dbt, and what MaxCompute cannot do there.",
+  "depends_on": [
+    "alicloud"
+  ],
+  "when": "use_external_project",
+  "ops": [
+    {
+      "op": "create_file",
+      "path": "docs/external-project.md",
+      "content": [
+        "# How to read the catalog's tables from MaxCompute",
+        "",
+        [
+          "This guide shows you how to prepare an Alibaba Cloud account for the MaxCompute external project `",
+          {
+            "answer": "external_project"
+          },
+          "` that `external_project.tf` creates, and how to query the catalog's Paimon tables through it from MaxCompute SQL and dbt. The project maps the whole DLF catalog: each database is a schema, and a table is `",
+          {
+            "answer": "external_project"
+          },
+          ".<database>.<table>` ([Paimon_DLF external projects](https://www.alibabacloud.com/help/en/maxcompute/paimon-dlf-external-project))."
+        ],
+        "",
+        "## Before the first apply",
+        "",
+        "1. Ask Alibaba Cloud, through a ticket, to enable Paimon_DLF external projects for the account. They are an invitational preview, and Alibaba Cloud does not say in which regions.",
+        "2. In the [RAM console](https://ram.console.alibabacloud.com/), create MaxCompute's service-linked role `AliyunServiceRoleForMaxComputeLakehouse` under **Create Service Linked Role**.",
+        "3. Give the identity that Terraform runs as the MaxCompute tenant role `admin` or `super_administrator`, which creating the project's foreign server takes: a RAM policy alone is refused with `NO privilege 'odps:CreateServer'`. Grant it in the MaxCompute console's tenant roles, or with the resource `alicloud_max_compute_tenant_role_user_attachment`.",
+        "",
+        "Neither the alicloud provider nor ROS creates an external project, so [`modules/maxcompute-external-project`](../modules/maxcompute-external-project/) creates it through fields of the `CreateProject` OpenAPI and a MaxCompute SQL statement that Alibaba Cloud does not document and could change.",
+        "",
+        "## Query the tables",
+        "",
+        "The project's foreign server passes the identity of whoever runs each query to DLF, which applies its own grants to it. The developer role is a user of the project, and reads what its DLF grants allow: every database and table of the catalog. A query names a table with three parts, which needs `set odps.namespace.schema=true;`:",
+        "",
+        "```sql",
+        "set odps.namespace.schema=true;",
+        [
+          "SELECT * FROM ",
+          {
+            "answer": "external_project"
+          },
+          ".sales.orders LIMIT 10;"
+        ],
+        "```",
+        "",
+        "A dbt source reads the same table by naming the project as its `database`, and dbt-maxcompute sets the flag itself:",
+        "",
+        "```yaml",
+        "sources:",
+        "  - name: sales",
+        [
+          "    database: ",
+          {
+            "answer": "external_project"
+          }
+        ],
+        "    schema: sales",
+        "    tables:",
+        "      - name: orders",
+        "```",
+        "",
+        "## What MaxCompute cannot do through the project",
+        "",
+        "- **dbt reads, but cannot build.** dbt-maxcompute 1.12.1 finds existing schemas and tables through PyODPS 0.13.3, which lists none in an external project, and MaxCompute fails `ALTER TABLE ... RENAME TO` there with `Schema ... does not exist`, which dbt's `table` materialization relies on. Build into the MaxCompute project instead.",
+        "- **Paimon tables only.** The project shows the Paimon tables that DLF fully manages, and no Iceberg table of the catalog.",
+        "- **`DROP` deletes.** A `DROP TABLE` or `DROP SCHEMA` run in the project deletes the table or database in DLF, with its data. Identities that only read need DLF grants without `DROP`.",
+        "- **Writes.** MaxCompute cannot `INSERT INTO` or `INSERT OVERWRITE` a table with dynamic buckets, or one whose primary key leaves out a partition column. A primary-key table that it writes needs a fixed `bucket` and a key that contains every partition column. A primary-key table with fixed buckets whose key leaves out a partition column makes `SHOW TABLES` fail for its whole database.",
+        "- **Types.** MaxCompute cannot read `TIME`. It reads `TIMESTAMP` as `TIMESTAMP_NTZ`, and only after `set odps.sql.common.table.jni.disable.native=true;`, and `TIMESTAMP_LTZ` as its own `TIMESTAMP`. It documents `DECIMAL` scales up to 18, `CHAR` up to 255 and `VARCHAR` up to 65,535.",
+        "- **Listing.** `SHOW SCHEMAS` lists every database of the catalog to every user of the project, whatever their DLF grants; tables and data stay behind the grants.",
+        "- **Network.** A query that fails with `Failed to connect to cn-<region>-intranet.dlf.aliyuncs.com:80` needs that address allowlisted for the project, as the Paimon_DLF page's FAQ explains.",
+        "",
+        "## Replace the project",
+        "",
+        "Changing the project's name, or any other input of the module, replaces the project, which drops every user added to it. Terraform adds the developer role again in the same apply; a user that anything else added has to be added again."
+      ],
+      "mode": 420
+    }
+  ]
+}

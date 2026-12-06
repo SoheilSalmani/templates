@@ -95,7 +95,10 @@ own_combinations() {
       printf '%s\n' \
         "--answer use_alicloud=true" \
         "--answer use_alicloud=true --answer use_maxcompute=true --answer use_dlf=true" \
-        "$PRIVATE_ANSWERS --answer use_alicloud=true --answer use_maxcompute=true --answer use_dlf=true"
+        "--answer use_alicloud=true --answer use_maxcompute=true --answer use_dlf=true $ALIBABA_OPTIONS" \
+        "--answer use_alicloud=true --answer use_remote_state=true" \
+        "--answer use_alicloud=true --answer use_maxcompute=true --answer use_dlf=true --answer use_remote_state=true --answer use_github=false --answer use_gitlab=true" \
+        "$PRIVATE_ANSWERS --answer use_alicloud=true --answer use_maxcompute=true --answer use_dlf=true --answer use_remote_state=true"
       ;;
     dbt)
       printf '%s\n' \

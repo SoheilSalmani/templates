@@ -135,8 +135,8 @@
       "phase": "post",
       "effect": "setup",
       "label": "Install the Terraform providers",
-      "description": "Runs terraform init, which downloads the providers and writes .terraform.lock.hcl; it runs before base's git-commit so the lock file is in the first commit, and again when a .tf file changes.",
-      "action": "terraform init -input=false",
+      "description": "Runs terraform init without a backend, which downloads the providers and writes .terraform.lock.hcl and needs no credentials, whether the state is local or in a remote backend that the README initialises later; it runs before base's git-commit so the lock file is in the first commit, and again when a .tf file changes.",
+      "action": "terraform init -input=false -backend=false",
       "after": [
         "mise-install"
       ],

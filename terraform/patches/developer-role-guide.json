@@ -1,0 +1,91 @@
+{
+  "title": "Developer role guide",
+  "description": "Adds docs/developer-role.md, a guide to letting a person assume the developer role, working as it in the console and the CLI, taking access away, and letting a pipeline assume it with the CI user's AccessKey.",
+  "depends_on": [
+    "alicloud"
+  ],
+  "when": "use_alicloud",
+  "ops": [
+    {
+      "op": "create_file",
+      "path": "docs/developer-role.md",
+      "content": [
+        "# How to give a person or a pipeline access to the data lake",
+        "",
+        "This guide shows you how to let a person work on the data lake, how to take that access away, and how to let a pipeline, such as a dbt project's, run as the data lake's developer role. Every grant names that one role, never a person, so giving access means letting someone assume it. The steps in the RAM console assume that you are a RAM administrator of the account.",
+        "",
+        "## Give a person access",
+        "",
+        "1. If the person has no RAM user yet, create one in the [RAM console](https://ram.console.alibabacloud.com/) under **Identities > Users > Create User**. Enable **Console Access**, require MFA, and create no AccessKey. Later steps refer to the user by its logon name without the domain, such as `jane.doe`.",
+        "2. Let the user call `sts:AssumeRole` on the role: attach a policy that allows it to the user, or add the user to a group with such a policy.",
+        "3. Add the user to `developer_members`, and apply:",
+        "",
+        "   ```hcl",
+        "   developer_members = [\"jane.doe\"]",
+        "   ```",
+        "",
+        [
+          "The person has access once the apply has passed. The `developer_role_arn` output gives the role's ARN, `acs:ram::<account ID>:role/",
+          {
+            "answer": "bucket_name"
+          },
+          "-developer`; the person switches to it by the name after `role/`."
+        ],
+        "",
+        "## Work as the developer role",
+        "",
+        "To use the console as the role, sign in as your RAM user, select your profile icon, select **Switch Role**, and enter the account's alias or default domain and the role's name ([Assume a RAM role](https://www.alibabacloud.com/help/en/ram/user-guide/assume-a-ram-role)).",
+        "",
+        "To use the Alibaba Cloud CLI as the role, sign the CLI in as your RAM user through your browser, then chain a profile for the role on top of it. A RAM administrator must first install the CLI's OAuth application in the account and allow your identity on it, as [Configure OAuth credentials for Alibaba Cloud CLI](https://www.alibabacloud.com/help/en/cli/oauth-credentials) describes. The chained profile assumes the role itself and renews the session; name the session after yourself, which ActionTrail records:",
+        "",
+        "```sh",
+        "aliyun configure --mode OAuth --profile me",
+        "aliyun configure set \\",
+        "  --profile lake-developer \\",
+        "  --mode ChainableRamRoleArn \\",
+        "  --source-profile me \\",
+        [
+          "  --ram-role-arn 'acs:ram::123456789012:role/",
+          {
+            "answer": "bucket_name"
+          },
+          "-developer' \\"
+        ],
+        "  --role-session-name jane.doe",
+        "aliyun sts GetCallerIdentity --profile lake-developer",
+        "```",
+        "",
+        "Tools that read the CLI's profiles, such as dbt-maxcompute through its `chain` credential type, then run as the role with `ALIBABA_CLOUD_PROFILE=lake-developer`.",
+        "",
+        "## Take a person's access away",
+        "",
+        "1. Remove the user from `developer_members`, and apply.",
+        "2. If the person leaves, disable the user's console access or delete the user. Delete the user only after the apply: a plan whose `developer_members` still names a missing user fails.",
+        "",
+        "Sessions that the person opened before the change keep working until they expire, after one hour at most.",
+        "",
+        "## Let a pipeline run as the developer role",
+        "",
+        [
+          "1. In the RAM console, under **Identities > Users**, open the user that the `ci_user` output names, `",
+          {
+            "answer": "bucket_name"
+          },
+          "-ci`, and create an AccessKey. The user can do nothing but assume the developer role."
+        ],
+        "2. In the CI system, store the key's ID and secret as masked, protected variables, so that only pipelines of protected branches read them, with the `developer_role_arn` output. In GitLab, under **Settings > CI/CD > Variables**:",
+        "",
+        "   | Variable | Value |",
+        "   | --- | --- |",
+        "   | `ALIBABA_CLOUD_ACCESS_KEY_ID` | ID of the CI user's AccessKey |",
+        "   | `ALIBABA_CLOUD_ACCESS_KEY_SECRET` | Secret of the CI user's AccessKey |",
+        "   | `ALIBABA_CLOUD_ROLE_ARN` | The `developer_role_arn` output |",
+        "",
+        "3. In the pipeline, assume the role with the key before working on the data. dbt-maxcompute does it through its `ram_role_arn` credential type.",
+        "",
+        "To replace the key later, create a second AccessKey for the user, replace the two variables with it, run a pipeline that uses them, then disable and delete the old key. A user holds at most two AccessKeys."
+      ],
+      "mode": 420
+    }
+  ]
+}
