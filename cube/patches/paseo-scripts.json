@@ -1,0 +1,38 @@
+{
+  "title": "Paseo worktree scripts",
+  "description": "Adds Paseo scripts that run the pre-pull-request check and serve Cube in development mode on the worktree's port, under a Compose project and SQL API port of its own so worktrees never collide.",
+  "depends_on": [
+    "paseo",
+    "model-checks"
+  ],
+  "ops": [
+    {
+      "op": "modify_file",
+      "path": "paseo.json",
+      "hunks": [
+        {
+          "context_before": [
+            "{"
+          ],
+          "removed": [],
+          "added": [
+            "  \"scripts\": {",
+            "    \"check\": { \"command\": \"mise exec -- mise run check\" },",
+            [
+              "    \"cube\": { \"type\": \"service\", \"command\": \"mise exec -- env CUBE_PORT=$PASEO_PORT CUBE_SQL_PORT=0 COMPOSE_PROJECT_NAME=",
+              {
+                "answer": "package_name"
+              },
+              "-$PASEO_PORT mise run dev\" }"
+            ],
+            "  },"
+          ],
+          "context_after": [
+            "  \"worktree\": {",
+            "    \"setup\": ["
+          ]
+        }
+      ]
+    }
+  ]
+}

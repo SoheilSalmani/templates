@@ -1,0 +1,32 @@
+{
+  "title": "Paseo check script",
+  "description": "Adds a Paseo check script that runs ./gradlew build through mise exec, the build the CI workflow runs on every pull request.",
+  "depends_on": [
+    "paseo",
+    "java",
+    "mise-java"
+  ],
+  "ops": [
+    {
+      "op": "modify_file",
+      "path": "paseo.json",
+      "hunks": [
+        {
+          "context_before": [
+            "{"
+          ],
+          "removed": [],
+          "added": [
+            "  \"scripts\": {",
+            "    \"check\": { \"command\": \"mise exec -- ./gradlew build\" }",
+            "  },"
+          ],
+          "context_after": [
+            "  \"worktree\": {",
+            "    \"setup\": ["
+          ]
+        }
+      ]
+    }
+  ]
+}

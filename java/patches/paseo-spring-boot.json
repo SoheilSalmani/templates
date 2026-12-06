@@ -1,0 +1,34 @@
+{
+  "title": "Paseo Spring Boot dev server",
+  "description": "Adds a Paseo service that runs the app with ./gradlew bootRun on the host and port Paseo assigns to the worktree. It is left out with Testcontainers, whose Postgres-backed JPA setup has no datasource for bootRun to start against.",
+  "depends_on": [
+    "paseo-scripts",
+    "spring-boot"
+  ],
+  "when": "use_spring_boot and not use_testcontainers",
+  "ops": [
+    {
+      "op": "modify_file",
+      "path": "paseo.json",
+      "hunks": [
+        {
+          "context_before": [
+            "{",
+            "  \"scripts\": {"
+          ],
+          "removed": [
+            "    \"check\": { \"command\": \"mise exec -- ./gradlew build\" }"
+          ],
+          "added": [
+            "    \"check\": { \"command\": \"mise exec -- ./gradlew build\" },",
+            "    \"dev\": { \"type\": \"service\", \"command\": \"mise exec -- ./gradlew bootRun --args=\\\"--server.address=$HOST --server.port=$PASEO_PORT\\\"\" }"
+          ],
+          "context_after": [
+            "  },",
+            "  \"worktree\": {"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "title": "Paseo check script",
+  "description": "Adds a Paseo check script that runs the project's pytest suite with astro dev pytest. It defines no service, since astro dev start returns once its Docker containers are up and the foreground standalone mode needs uv, which mise.toml does not pin.",
+  "depends_on": [
+    "paseo",
+    "airflow",
+    "mise-astro"
+  ],
+  "ops": [
+    {
+      "op": "modify_file",
+      "path": "paseo.json",
+      "hunks": [
+        {
+          "context_before": [
+            "{"
+          ],
+          "removed": [],
+          "added": [
+            "  \"scripts\": {",
+            "    \"check\": { \"command\": \"mise exec -- astro dev pytest\" }",
+            "  },"
+          ],
+          "context_after": [
+            "  \"worktree\": {",
+            "    \"setup\": ["
+          ]
+        }
+      ]
+    }
+  ]
+}
