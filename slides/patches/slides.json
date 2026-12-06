@@ -56,6 +56,7 @@
         ".mcp.json",
         ".omp/mcp.json",
         ".weft/",
+        "paseo.json",
         "",
         "# Lockfile (pnpm)",
         "pnpm-lock.yaml",
