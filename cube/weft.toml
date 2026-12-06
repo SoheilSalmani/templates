@@ -79,7 +79,7 @@ when = "commit_mise"
 description = "Human-facing name; becomes the README title and, slugified, the Compose project, the Helm release and namespace, and the local image name."
 
 [refine.commit_mise]
-description = "When false, mise.toml is gitignored like mise.local.toml and copied into every new git worktree, and the README leaves out its mise install step. The GitHub workflows install their tools from the committed mise.toml, so they are only offered when it is committed. Any false commit_* answer also gitignores paseo.json and .weft/."
+description = "When false, mise.toml, .miserc.toml and .config/mise/ are gitignored like mise.local.toml and copied into every new git worktree, and the README leaves out its mise install step. The GitHub workflows install their tools from the committed mise.toml, so they are only offered when it is committed. Any false commit_* answer also gitignores paseo.json and .weft/."
 
 [refine.stack_skills]
 choices = []

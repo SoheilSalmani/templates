@@ -11,6 +11,13 @@ description = "Human-facing name; becomes the README title."
 example = "Demo Service"
 
 [[question]]
+id = "project_slug"
+kind = "string"
+computed = true
+description = "The project name as a lowercase, hyphenated slug; names the AWS profile and the Snowflake connection of each mise environment."
+default = "'-'.join(''.join([c if c.isalnum() else ' ' for c in project_name.lower().elems()]).split())"
+
+[[question]]
 id = "use_github"
 kind = "bool"
 prompt = "Hosted on GitHub?"
@@ -56,6 +63,20 @@ description = "Installs Notion's remote MCP server (OAuth per user, nothing stor
 default = "False"
 
 [[question]]
+id = "use_aws"
+kind = "bool"
+prompt = "Use AWS from this project?"
+description = "Adds .config/mise/conf.d/aws.toml, which pins the AWS CLI and sets AWS_PROFILE to `<project_slug>-<environment>` for the mise config environment `mise -E` selects (dev by default, from .miserc.toml). Each person defines those profiles in their own ~/.aws/config, with `aws configure sso`, so nothing is stored in the repo."
+default = "False"
+
+[[question]]
+id = "use_snowflake"
+kind = "bool"
+prompt = "Use Snowflake from this project?"
+description = "Adds .config/mise/conf.d/snowflake.toml, which sets SNOWFLAKE_DEFAULT_CONNECTION_NAME to `<project_slug>-<environment>` for the mise config environment `mise -E` selects (dev by default, from .miserc.toml). Each person defines those connections in their own ~/.snowflake/connections.toml, so nothing is stored in the repo."
+default = "False"
+
+[[question]]
 id = "stack_skills"
 kind = "multichoice"
 choices = ["dbt", "lightdash", "slides", "terraform"]
@@ -81,7 +102,7 @@ default = "True"
 id = "commit_mise"
 kind = "bool"
 prompt = "Commit mise.toml to git?"
-description = "When false, mise.toml is gitignored like mise.local.toml, .worktreeinclude lists it so Paseo and Claude Code copy it into each new worktree, and the README leaves out its mise install step. Any false commit_* answer also gitignores paseo.json, .worktreeinclude and .weft/."
+description = "When false, mise.toml, .miserc.toml and .config/mise/ are gitignored like mise.local.toml, .worktreeinclude lists them so Paseo and Claude Code copy them into each new worktree, and the README leaves out its mise install step. Any false commit_* answer also gitignores paseo.json, .worktreeinclude and .weft/."
 default = "True"
 
 [[question]]

@@ -39,6 +39,10 @@ template_answers() {
 # Keeps every piece of the agent tooling out of git; commit_instructions follows.
 PRIVATE_ANSWERS="--answer commit_skills=false --answer commit_mcp=false --answer commit_mise=false"
 
+# Turns on every patch that writes mise configuration besides mise.toml, so the
+# commit_* proof covers .miserc.toml and .config/mise/ as well.
+SERVICE_ANSWERS="--answer use_aws=true --answer use_snowflake=true"
+
 # Answer combinations every template that extends base must pass `weft check`
 # under. Each line is a set of --answer flags.
 check_combinations() {
@@ -46,8 +50,9 @@ check_combinations() {
     "" \
     "--answer use_linear=false --answer use_jira=true" \
     "--answer use_github=false --answer use_linear=false --answer commit_skills=false --answer commit_mise=false" \
-    "--answer use_jira=true --answer use_notion=true" \
-    "--answer use_github=false --answer use_gitlab=true --answer gitlab_mcp_url=https://gitlab.example.com/api/v4/mcp --answer use_jira=true --answer use_notion=true" \
+    "--answer use_jira=true --answer use_notion=true --answer use_aws=true --answer use_snowflake=true" \
+    "--answer use_github=false --answer use_gitlab=true --answer gitlab_mcp_url=https://gitlab.example.com/api/v4/mcp --answer use_jira=true --answer use_notion=true --answer use_aws=true --answer use_snowflake=true" \
+    "--answer use_snowflake=true" \
     "$PRIVATE_ANSWERS"
 }
 

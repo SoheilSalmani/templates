@@ -63,11 +63,12 @@ done
 # The commit_* answers reach .gitignore, .worktreeinclude, the README and
 # slides' talk guide through hand-written expr segments, which `weft patch
 # amend` flattens into literal text, and `weft check` would not notice. So
-# render for real and ask git: with every commit_* answer false the tooling is
-# rendered but ignored, .worktreeinclude lists it for each new worktree, and no
-# committed file says to run mise or points at the skills; with the defaults,
-# git would commit it all.
-tooling='^(\.agents/|\.claude/skills/|\.mcp\.json$|\.codex/|\.omp/|mise\.toml$|AGENTS\.md$|paseo\.json$|\.weft/|\.worktreeinclude$)'
+# render for real, with the services that add mise configuration on, and ask
+# git: with every commit_* answer false the tooling is rendered but ignored,
+# .worktreeinclude lists it for each new worktree, and no committed file says
+# to run mise or points at the skills; with the defaults, git would commit it
+# all.
+tooling='^(\.agents/|\.claude/skills/|\.mcp\.json$|\.codex/|\.omp/|mise\.toml$|\.miserc\.toml$|\.config/mise/|AGENTS\.md$|paseo\.json$|\.weft/|\.worktreeinclude$)'
 render() {
   src="$1" dest="$2"
   shift 2
@@ -83,23 +84,23 @@ for t in "$BASE" $(templates); do
   standalone "$t" && continue
   name="$(basename "$t")"
   private="$scratch/$name-private" committed="$scratch/$name-committed"
-  # shellcheck disable=SC2086  # PRIVATE_ANSWERS is a list of flags
-  if ! render "$t" "$private" $PRIVATE_ANSWERS || ! render "$t" "$committed"; then
+  # shellcheck disable=SC2086  # the answer variables are lists of flags
+  if ! render "$t" "$private" $PRIVATE_ANSWERS $SERVICE_ANSWERS || ! render "$t" "$committed" $SERVICE_ANSWERS; then
     printf 'FAIL  %-22s could not render\n' "$name"
     status=1
     continue
   fi
   problems="$(
     git -C "$private" ls-files --others --exclude-standard | grep -E "$tooling" | sed 's/^/committed: /'
-    for f in paseo.json mise.toml AGENTS.md .agents/skills .worktreeinclude; do
+    for f in paseo.json mise.toml .miserc.toml .config/mise/conf.d/aws.toml AGENTS.md .agents/skills .worktreeinclude; do
       [ -e "$private/$f" ] || echo "not rendered: $f"
     done
-    for p in /.agents/ /.codex/ /.mcp.json /.omp/ /.worktreeinclude /AGENTS.md /mise.toml; do
+    for p in /.agents/ /.codex/ /.config/mise/ /.mcp.json /.miserc.toml /.omp/ /.worktreeinclude /AGENTS.md /mise.toml; do
       grep -qxF "$p" "$private/.worktreeinclude" 2>/dev/null || echo "not copied into new worktrees: $p"
     done
     git -C "$private" grep -l --untracked 'mise install' | sed 's/^/says mise install: /'
     git -C "$private" grep -l --untracked '\.agents/skills' | sed 's/^/points at the skills: /'
-    git -C "$committed" check-ignore paseo.json mise.toml AGENTS.md .agents/skills .worktreeinclude | sed 's/^/ignored by default: /'
+    git -C "$committed" check-ignore paseo.json mise.toml .miserc.toml .config/mise/conf.d/aws.toml AGENTS.md .agents/skills .worktreeinclude | sed 's/^/ignored by default: /'
   )" || true
   if [ -n "$problems" ]; then
     printf 'FAIL  %-22s commit_* answers (%s problems)\n' "$name" "$(printf '%s\n' "$problems" | wc -l | tr -d ' ')"

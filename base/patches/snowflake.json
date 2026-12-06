@@ -1,0 +1,42 @@
+{
+  "title": "Snowflake connection per environment",
+  "description": "Adds .config/mise/conf.d/snowflake.toml, which sets SNOWFLAKE_DEFAULT_CONNECTION_NAME to the project slug followed by the selected mise config environment, so the Snowflake CLI reads that connection from each person's own ~/.snowflake/connections.toml.",
+  "depends_on": [
+    "mise-environments"
+  ],
+  "when": "use_snowflake",
+  "ops": [
+    {
+      "op": "create_file",
+      "path": ".config/mise/conf.d/snowflake.toml",
+      "content": [
+        "# Snowflake for this project, which mise loads on top of mise.toml. The Snowflake CLI",
+        [
+          "# uses the connection that follows the selected config environment: ",
+          {
+            "answer": "project_slug"
+          },
+          "-dev"
+        ],
+        [
+          "# by default, ",
+          {
+            "answer": "project_slug"
+          },
+          "-staging under `mise -E staging`. Define those connections"
+        ],
+        "# in your own ~/.snowflake/connections.toml, so that no credential is stored in this",
+        "# repository.",
+        "[env]",
+        [
+          "SNOWFLAKE_DEFAULT_CONNECTION_NAME = \"",
+          {
+            "answer": "project_slug"
+          },
+          "-{{ mise_env | last }}\""
+        ]
+      ],
+      "mode": 420
+    }
+  ]
+}
