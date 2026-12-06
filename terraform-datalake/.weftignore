@@ -1,10 +1,15 @@
-# gitignore-style patterns excluded when weft reads a recording
-# worktree back (weft commit / diff / patch resync). Keeps tool
-# side-products out of patches. `.git/`, `.weft/`, and `.DS_Store`
-# are always ignored.
+# Environment variables
+.env
 
-# Terraform: the provider cache, the lock file terraform init writes, state,
-# saved plans and crash logs
+# Personal overrides (mise)
+mise.local.toml
+
+# Compiled files (Python)
+__pycache__/
+
+# Working directory (Terraform)
+# The provider cache, the lock file terraform init writes, state, saved plans
+# and crash logs.
 .terraform/
 .terraform.lock.hcl
 *.tfstate
@@ -15,17 +20,12 @@ tfplan
 crash.log
 crash.*.log
 
-# Variable files, which may hold an environment's values or secrets
+# Variable definitions (Terraform)
+# They may hold an environment's values or secrets.
 *.tfvars
 *.tfvars.json
 
-# Python bytecode of the scripts
-__pycache__/
-
-# The lock file of the Iceberg table script, which uv lock --script writes and
-# a setup hook of the mounting template regenerates
+# Script lock file (uv)
+# uv lock --script writes it, and a setup hook of the mounting template
+# regenerates it.
 iceberg_table.py.lock
-
-# Personal, per-machine files
-mise.local.toml
-.env
