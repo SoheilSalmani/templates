@@ -65,7 +65,7 @@ done
 # context lines included, and gated-off questions keep their defaults: recorded
 # under them, any line holding "system", default_theme's default, would carry
 # that answer. So each choice answer nextjs's content uses may appear only in
-# the files that use it.
+# the files that use it, in nextjs and the templates extending it.
 choice_files='{
   "default_theme": ["apps/web/components/providers.tsx"],
   "shadcn_ui_base_color": ["apps/web/components.json", "packages/ui/components.json"],
@@ -77,7 +77,7 @@ choice_files='{
   "font_brand": ["packages/ui/src/styles/globals.css"],
   "domain_provider": []
 }'
-for p in "$ROOT"/nextjs/patches/*.json; do
+for p in "$ROOT"/nextjs/patches/*.json "$ROOT"/invoice-management/patches/*.json "$ROOT"/shadcn-ui-registry/patches/*.json; do
   misplaced="$(jq -r --argjson files "$choice_files" '
     .ops[]? | .path as $path | [.. | objects | select(has("answer")) | .answer] | unique[]
     | select($files[.] != null and ($files[.] | index($path)) == null) | "\(.) in \($path)"' "$p")"

@@ -1,0 +1,14 @@
+[template]
+name = "invoice-management"
+weft-version = "0.1"
+description = "An invoice management app on the nextjs template: Prisma and Better Auth always on, customers, invoices and monthly revenue in the Prisma schema, and a seed with six customers, their invoices and a year of revenue next to the admin user; with Cloudinary, the customers' avatars are the sample images media:seed uploads."
+extends = "../nextjs"
+
+[refine.project_name]
+description = "Human-facing name; becomes the README title and, slugified, the npm scope of every workspace package and the domain of the seeded admin's email."
+
+[refine.use_prisma]
+lock = "True"
+
+[refine.use_better_auth]
+lock = "True"

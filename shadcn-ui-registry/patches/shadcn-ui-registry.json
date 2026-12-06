@@ -1,0 +1,410 @@
+{
+  "title": "Registry landing page and docs",
+  "description": "Replaces the create-next-app home page with the registry's landing page, a site header with the project's name and links to the docs and a hero that leads to them, adds docs pages for the registry's primitives, components, blocks and pages, and a header colour token in both themes.",
+  "depends_on": [
+    "fumadocs",
+    "shadcn-button",
+    "shadcn-navigation-menu"
+  ],
+  "ops": [
+    {
+      "op": "modify_file",
+      "path": "apps/web/app/page.tsx",
+      "hunks": [
+        {
+          "context_before": [],
+          "removed": [
+            "import Image from \"next/image\";",
+            "",
+            "export default function Home() {",
+            "  return (",
+            "    <div className=\"grid min-h-screen grid-rows-[20px_1fr_20px] items-center justify-items-center gap-16 p-8 pb-20 font-text sm:p-20\">",
+            "      <main className=\"row-start-2 flex flex-col items-center gap-[32px] sm:items-start\">",
+            "        <Image",
+            "          className=\"dark:invert\"",
+            "          src=\"/next.svg\"",
+            "          alt=\"Next.js logo\"",
+            "          width={180}",
+            "          height={38}",
+            "          priority",
+            "        />",
+            "        <ol className=\"list-inside list-decimal text-center font-mono text-sm/6 sm:text-left\">",
+            "          <li className=\"mb-2 tracking-[-.01em]\">",
+            "            Get started by editing{\" \"}",
+            "            <code className=\"rounded bg-black/[.05] px-1 py-0.5 font-mono font-semibold dark:bg-white/[.06]\">",
+            "              app/page.tsx",
+            "            </code>",
+            "            .",
+            "          </li>",
+            "          <li className=\"tracking-[-.01em]\">",
+            "            Save and see your changes instantly.",
+            "          </li>",
+            "        </ol>",
+            "",
+            "        <div className=\"flex flex-col items-center gap-4 sm:flex-row\">",
+            "          <a",
+            "            className=\"flex h-10 items-center justify-center gap-2 rounded-full border border-solid border-transparent bg-foreground px-4 text-sm font-medium text-background transition-colors hover:bg-[#383838] sm:h-12 sm:w-auto sm:px-5 sm:text-base dark:hover:bg-[#ccc]\"",
+            "            href=\"https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app\"",
+            "            target=\"_blank\"",
+            "            rel=\"noopener noreferrer\"",
+            "          >",
+            "            <Image",
+            "              className=\"dark:invert\"",
+            "              src=\"/vercel.svg\"",
+            "              alt=\"Vercel logomark\"",
+            "              width={20}",
+            "              height={20}",
+            "            />",
+            "            Deploy now",
+            "          </a>",
+            "          <a",
+            "            className=\"flex h-10 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-4 text-sm font-medium transition-colors hover:border-transparent hover:bg-[#f2f2f2] sm:h-12 sm:w-auto sm:px-5 sm:text-base md:w-[158px] dark:border-white/[.145] dark:hover:bg-[#1a1a1a]\"",
+            "            href=\"https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app\"",
+            "            target=\"_blank\"",
+            "            rel=\"noopener noreferrer\"",
+            "          >",
+            "            Read our docs",
+            "          </a>",
+            "        </div>",
+            "      </main>",
+            "      <footer className=\"row-start-3 flex flex-wrap items-center justify-center gap-[24px]\">",
+            "        <a",
+            "          className=\"flex items-center gap-2 hover:underline hover:underline-offset-4\"",
+            "          href=\"https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app\"",
+            "          target=\"_blank\"",
+            "          rel=\"noopener noreferrer\"",
+            "        >",
+            "          <Image",
+            "            aria-hidden",
+            "            src=\"/file.svg\"",
+            "            alt=\"File icon\"",
+            "            width={16}",
+            "            height={16}",
+            "          />",
+            "          Learn",
+            "        </a>",
+            "        <a",
+            "          className=\"flex items-center gap-2 hover:underline hover:underline-offset-4\"",
+            "          href=\"https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app\"",
+            "          target=\"_blank\"",
+            "          rel=\"noopener noreferrer\"",
+            "        >",
+            "          <Image",
+            "            aria-hidden",
+            "            src=\"/window.svg\"",
+            "            alt=\"Window icon\"",
+            "            width={16}",
+            "            height={16}",
+            "          />",
+            "          Examples",
+            "        </a>",
+            "        <a",
+            "          className=\"flex items-center gap-2 hover:underline hover:underline-offset-4\"",
+            "          href=\"https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app\"",
+            "          target=\"_blank\"",
+            "          rel=\"noopener noreferrer\"",
+            "        >",
+            "          <Image",
+            "            aria-hidden",
+            "            src=\"/globe.svg\"",
+            "            alt=\"Globe icon\"",
+            "            width={16}",
+            "            height={16}",
+            "          />",
+            "          Go to nextjs.org →",
+            "        </a>",
+            "      </footer>"
+          ],
+          "added": [
+            "import { HeroSection } from \"@/components/hero-section\";",
+            "import { SiteHeader } from \"@/components/site-header\";",
+            "",
+            "export default function Page() {",
+            "  return (",
+            "    <div className=\"grid h-screen grid-rows-[auto_1fr]\">",
+            "      <SiteHeader className=\"h-16\" />",
+            "      <main className=\"flex-1\">",
+            "        <HeroSection className=\"h-full\" />",
+            "      </main>"
+          ],
+          "context_after": [
+            "    </div>",
+            "  );"
+          ]
+        }
+      ]
+    },
+    {
+      "op": "modify_file",
+      "path": "packages/ui/src/styles/globals.css",
+      "hunks": [
+        {
+          "context_before": [
+            "  --sidebar-border: oklch(0.922 0 0);",
+            "  --sidebar-ring: oklch(0.708 0 0);"
+          ],
+          "removed": [],
+          "added": [
+            "  --header: oklch(0.22 0 0);"
+          ],
+          "context_after": [
+            "}",
+            ""
+          ]
+        },
+        {
+          "context_before": [
+            "  --sidebar-border: oklch(0.269 0 0);",
+            "  --sidebar-ring: oklch(0.439 0 0);"
+          ],
+          "removed": [],
+          "added": [
+            "  --header: oklch(0.22 0 0);"
+          ],
+          "context_after": [
+            "}",
+            ""
+          ]
+        },
+        {
+          "context_before": [
+            "  --color-sidebar-border: var(--sidebar-border);",
+            "  --color-sidebar-ring: var(--sidebar-ring);"
+          ],
+          "removed": [],
+          "added": [
+            "  --color-header: var(--header);"
+          ],
+          "context_after": [
+            "}",
+            ""
+          ]
+        }
+      ]
+    },
+    {
+      "op": "create_file",
+      "path": "apps/web/components/hero-section.tsx",
+      "content": [
+        [
+          "import { cn } from \"@",
+          {
+            "answer": "package_name"
+          },
+          "/ui/lib/utils\";"
+        ],
+        [
+          "import { Button } from \"@",
+          {
+            "answer": "package_name"
+          },
+          "/ui/primitives/button\";"
+        ],
+        "import Link from \"next/link\";",
+        "",
+        "export function HeroSection({",
+        "  className,",
+        "  ...props",
+        "}: React.ComponentPropsWithoutRef<\"section\">) {",
+        "  return (",
+        "    <section",
+        "      className={cn(",
+        "        \"mx-auto flex max-w-7xl flex-col items-center justify-center border-x px-6 text-center\",",
+        "        className,",
+        "      )}",
+        "      {...props}",
+        "    >",
+        "      <div className=\"mx-auto max-w-3xl lg:max-w-4xl space-y-6\">",
+        "        <h1 className=\"font-heading text-4xl font-extrabold lg:text-6xl lg:leading-15 text-balance\">",
+        "          Build your{\" \"}",
+        "          <strong className=\"bg-clip-text bg-linear-to-br/oklch from-primary to-secondary text-transparent\">",
+        "            design system",
+        "          </strong>{\" \"}",
+        "          faster with{\" \"}",
+        "          <strong className=\"bg-clip-text bg-linear-to-br/oklch from-primary to-secondary text-transparent\">",
+        "            accessible",
+        "          </strong>",
+        "          ,{\" \"}",
+        "          <strong className=\"bg-clip-text bg-linear-to-br/oklch from-primary to-secondary text-transparent\">",
+        "            beautiful",
+        "          </strong>",
+        "          ,{\" \"}",
+        "          <strong className=\"bg-clip-text bg-linear-to-br/oklch from-primary to-secondary text-transparent\">",
+        "            production-ready",
+        "          </strong>{\" \"}",
+        "          UI",
+        "        </h1>",
+        "        <p className=\"text-muted-foreground text-lg leading-relaxed text-balance\">",
+        "          A complete shadcn/ui registry of elements (primitives, components,",
+        "          blocks, pages, hooks and more) built to help you bootstrap a cohesive",
+        "          design system without starting from scratch.",
+        "        </p>",
+        "        <div className=\"flex justify-center\">",
+        "          <Button size=\"lg\" asChild>",
+        "            <Link href=\"docs\">Get Started</Link>",
+        "          </Button>",
+        "        </div>",
+        "      </div>",
+        "    </section>",
+        "  );",
+        "}"
+      ],
+      "mode": 420
+    },
+    {
+      "op": "create_file",
+      "path": "apps/web/components/site-header.tsx",
+      "content": [
+        [
+          "import { cn } from \"@",
+          {
+            "answer": "package_name"
+          },
+          "/ui/lib/utils\";"
+        ],
+        "import {",
+        "  NavigationMenu,",
+        "  NavigationMenuItem,",
+        "  NavigationMenuLink,",
+        "  NavigationMenuList,",
+        "  navigationMenuTriggerStyle,",
+        [
+          "} from \"@",
+          {
+            "answer": "package_name"
+          },
+          "/ui/primitives/navigation-menu\";"
+        ],
+        "import { BlocksIcon } from \"lucide-react\";",
+        "import Link from \"next/link\";",
+        "",
+        "export function SiteHeader({",
+        "  className,",
+        "  ...props",
+        "}: React.ComponentPropsWithoutRef<\"header\">) {",
+        "  return (",
+        "    <header className={cn(\"border-b bg-header\", className)} {...props}>",
+        "      <div className=\"flex items-center border-x mx-auto max-w-7xl p-6 h-full justify-between\">",
+        "        <div className=\"font-brand flex items-center gap-1.5 font-semibold\">",
+        "          <BlocksIcon className=\"size-6\" />",
+        [
+          "          <span>",
+          {
+            "answer": "project_name"
+          },
+          "</span>"
+        ],
+        "        </div>",
+        "        <NavigationMenu>",
+        "          <NavigationMenuList>",
+        "            <NavigationMenuItem>",
+        "              <NavigationMenuLink",
+        "                className={navigationMenuTriggerStyle()}",
+        "                asChild",
+        "              >",
+        "                <Link",
+        "                  href=\"docs/primitives\"",
+        "                  className=\"bg-transparent hover:bg-primary/5\"",
+        "                >",
+        "                  Primitives",
+        "                </Link>",
+        "              </NavigationMenuLink>",
+        "              <NavigationMenuLink",
+        "                className={navigationMenuTriggerStyle()}",
+        "                asChild",
+        "              >",
+        "                <Link",
+        "                  href=\"docs/components\"",
+        "                  className=\"bg-transparent hover:bg-primary/5\"",
+        "                >",
+        "                  Components",
+        "                </Link>",
+        "              </NavigationMenuLink>",
+        "              <NavigationMenuLink",
+        "                className={navigationMenuTriggerStyle()}",
+        "                asChild",
+        "              >",
+        "                <Link",
+        "                  href=\"docs/blocks\"",
+        "                  className=\"bg-transparent hover:bg-primary/5\"",
+        "                >",
+        "                  Blocks",
+        "                </Link>",
+        "              </NavigationMenuLink>",
+        "              <NavigationMenuLink",
+        "                className={navigationMenuTriggerStyle()}",
+        "                asChild",
+        "              >",
+        "                <Link",
+        "                  href=\"docs/pages\"",
+        "                  className=\"bg-transparent hover:bg-primary/5\"",
+        "                >",
+        "                  Pages",
+        "                </Link>",
+        "              </NavigationMenuLink>",
+        "            </NavigationMenuItem>",
+        "          </NavigationMenuList>",
+        "        </NavigationMenu>",
+        "      </div>",
+        "    </header>",
+        "  );",
+        "}"
+      ],
+      "mode": 420
+    },
+    {
+      "op": "create_file",
+      "path": "apps/web/content/docs/blocks.mdx",
+      "content": [
+        "---",
+        "title: Blocks",
+        "---",
+        "",
+        "## Site Header",
+        "",
+        "## Hero Section"
+      ],
+      "mode": 420
+    },
+    {
+      "op": "create_file",
+      "path": "apps/web/content/docs/components.mdx",
+      "content": [
+        "---",
+        "title: Components",
+        "---",
+        "",
+        "## Theme Toggle"
+      ],
+      "mode": 420
+    },
+    {
+      "op": "create_file",
+      "path": "apps/web/content/docs/pages.mdx",
+      "content": [
+        "---",
+        "title: Pages",
+        "---",
+        "",
+        "## Landing Page",
+        "",
+        "## Dashboard"
+      ],
+      "mode": 420
+    },
+    {
+      "op": "create_file",
+      "path": "apps/web/content/docs/primitives.mdx",
+      "content": [
+        "---",
+        "title: Primitives",
+        "---",
+        "",
+        "## Button",
+        "",
+        "## Navigation Menu"
+      ],
+      "mode": 420
+    }
+  ]
+}

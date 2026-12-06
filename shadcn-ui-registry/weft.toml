@@ -1,0 +1,23 @@
+[template]
+name = "shadcn-ui-registry"
+weft-version = "0.1"
+description = "A shadcn/ui registry site on the nextjs template: shadcn/ui, its registry build and Fumadocs always on, a landing page whose site header and hero lead to docs pages for the registry's primitives, components, blocks and pages, and light and dark themes by default."
+extends = "../nextjs"
+
+[refine.project_name]
+description = "Human-facing name; becomes the site header's title, the README title and, slugified, the registry's name and the npm scope of every workspace package."
+
+[refine.use_shadcn_ui]
+lock = "True"
+
+[refine.use_shadcn_registry]
+lock = "True"
+
+[refine.use_fumadocs]
+lock = "True"
+
+[refine.use_themes]
+default = "True"
+
+[refine.shadcn_ui_components]
+fixed = ["button", "navigation-menu"]

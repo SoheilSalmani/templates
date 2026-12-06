@@ -72,7 +72,10 @@ everything_on() {
 # Answer combinations a template's own gates need, one set of --answer flags
 # per line. They add to base's, or replace them for a standalone template.
 # nextjs's follow the answer files the CI of the Copier template it was
-# converted from rendered, then switch everything on.
+# converted from rendered, then switch everything on. A template extending
+# nextjs proves its own patches against the features they meet: the database
+# and Cloudinary for invoice-management, the pages and components for
+# shadcn-ui-registry.
 own_combinations() {
   case "$(basename "$1")" in
     terraform-datalake)
@@ -106,6 +109,16 @@ own_combinations() {
         "--answer use_prisma=true --answer use_better_auth=true --answer use_resend=true --answer use_cloudinary=true" \
         "--answer use_prisma=true --answer prisma_driver_adapter=sqlite --answer use_better_auth=true --answer font_ui=nunito --answer font_text=newsreader --answer font_brand=tanker" \
         "--answer use_fumadocs=true --answer use_mastra=true --answer use_typesense=true --answer use_posthog=true --answer use_cube=true --answer use_stripe=true --answer use_google_ad_manager=true" \
+        "$(everything_on "$1")"
+      ;;
+    invoice-management)
+      printf '%s\n' \
+        "--answer use_cloudinary=true --answer use_resend=true" \
+        "--answer prisma_driver_adapter=sqlite --answer use_cloudinary=true"
+      ;;
+    shadcn-ui-registry)
+      printf '%s\n' \
+        "--answer use_themes=false" \
         "$(everything_on "$1")"
       ;;
   esac

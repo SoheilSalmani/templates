@@ -1,0 +1,123 @@
+{
+  "title": "Customer avatars on Cloudinary",
+  "description": "Replaces the customer's image URL with avatarPublicId, the public id of an image in Cloudinary, and seeds each customer with the sample avatar media:seed uploads under customers/<name>.",
+  "depends_on": [
+    "invoice-management",
+    "cloudinary"
+  ],
+  "when": "use_cloudinary",
+  "ops": [
+    {
+      "op": "modify_file",
+      "path": "packages/database/prisma/schema.prisma",
+      "hunks": [
+        {
+          "context_before": [
+            "  name                 String",
+            "  email                String  @unique"
+          ],
+          "removed": [
+            "  image                String?"
+          ],
+          "added": [
+            "  avatarPublicId       String?"
+          ],
+          "context_after": [
+            "  invoiceCount         Int     @default(0)",
+            "  pendingInvoiceAmount Int     @default(0)"
+          ]
+        }
+      ]
+    },
+    {
+      "op": "modify_file",
+      "path": "packages/database/prisma/seed.ts",
+      "hunks": [
+        {
+          "context_before": [
+            "    name: \"Evil Rabbit\",",
+            "    email: \"evil@rabbit.com\","
+          ],
+          "removed": [],
+          "added": [
+            "    avatarPublicId: \"customers/evil-rabbit\","
+          ],
+          "context_after": [
+            "    invoiceCount: 2,",
+            "    invoices: {"
+          ]
+        },
+        {
+          "context_before": [
+            "    name: \"Delba de Oliveira\",",
+            "    email: \"delba@oliveira.com\","
+          ],
+          "removed": [],
+          "added": [
+            "    avatarPublicId: \"customers/delba-de-oliveira\","
+          ],
+          "context_after": [
+            "    invoiceCount: 2,",
+            "    invoices: {"
+          ]
+        },
+        {
+          "context_before": [
+            "    name: \"Lee Robinson\",",
+            "    email: \"lee@robinson.com\","
+          ],
+          "removed": [],
+          "added": [
+            "    avatarPublicId: \"customers/lee-robinson\","
+          ],
+          "context_after": [
+            "    invoiceCount: 2,",
+            "    invoices: {"
+          ]
+        },
+        {
+          "context_before": [
+            "    name: \"Michael Novotny\",",
+            "    email: \"michael@novotny.com\","
+          ],
+          "removed": [],
+          "added": [
+            "    avatarPublicId: \"customers/michael-novotny\","
+          ],
+          "context_after": [
+            "    invoiceCount: 2,",
+            "    invoices: {"
+          ]
+        },
+        {
+          "context_before": [
+            "    name: \"Amy Burns\",",
+            "    email: \"amy@burns.com\","
+          ],
+          "removed": [],
+          "added": [
+            "    avatarPublicId: \"customers/amy-burns\","
+          ],
+          "context_after": [
+            "    invoiceCount: 2,",
+            "    invoices: {"
+          ]
+        },
+        {
+          "context_before": [
+            "    name: \"Balazs Orban\",",
+            "    email: \"balazs@orban.com\","
+          ],
+          "removed": [],
+          "added": [
+            "    avatarPublicId: \"customers/balazs-orban\","
+          ],
+          "context_after": [
+            "    invoiceCount: 3,",
+            "    invoices: {"
+          ]
+        }
+      ]
+    }
+  ]
+}

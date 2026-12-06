@@ -1,6 +1,6 @@
 # Templates
 
-Weft templates, one directory each. `base` is the root every repository starts from; the stack templates (`java`, `fastapi`, `dbt`, `airflow`, `scala`, `slides`, `cube`, `terraform`, `nextjs`) extend it and add their own stack. `terraform-datalake` extends nothing: it is the Terraform that `terraform` mounts at the root and `dbt` can mount under `infrastructure/`.
+Weft templates, one directory each. `base` is the root every repository starts from; the stack templates (`java`, `fastapi`, `dbt`, `airflow`, `scala`, `slides`, `cube`, `terraform`, `nextjs`) extend it and add their own stack. `terraform-datalake` extends nothing: it is the Terraform that `terraform` mounts at the root and `dbt` can mount under `infrastructure/`. `invoice-management` and `shadcn-ui-registry` extend `nextjs` in turn, as starters for one kind of app.
 
 The templates need the `weft` release or commit that `WEFT_REF` names in `.github/workflows/check.yml`, or a later one. The 0.1.0 release ignores the `[refine]` tables and rejects the hooks' `before` field, only builds from `116e293` on can `weft patch amend` base's `mcp`, only builds from `3751f9e` on can commit from a `weft session adopt --scope`, which the extracting-weft-templates skill teaches, and only builds from `cc74318` on, the 0.2.0 release among them, can record a section into `nextjs`'s `.env` files beside another.
 
@@ -65,7 +65,7 @@ Those parent patches do not depend on the include's patches; dbt's are gated on 
 
 ## The nextjs template
 
-`nextjs` is the Copier template [SoheilSalmani/web-template](https://github.com/SoheilSalmani/web-template) converted: a pnpm and Turborepo monorepo around the Next.js app in `apps/web`, with every Copier question that picks a feature turned into a gated patch. Its `font-selection` and `shadcn-registries-configuration` branches were already merged into master.
+`nextjs` is the Copier template [SoheilSalmani/web-template](https://github.com/SoheilSalmani/web-template) converted: a pnpm and Turborepo monorepo around the Next.js app in `apps/web`, with every Copier question that picks a feature turned into a gated patch. Its `preset/invoice-management` and `preset/shadcn-ui-registry` branches are the `invoice-management` and `shadcn-ui-registry` templates, which lock the answers their content needs with `[refine]`; its `font-selection` and `shadcn-registries-configuration` branches were already merged into master.
 
 Files that many features add lines to are shared: `web-package` owns `apps/web/package.json` and each feature adds its dependencies to the slot in `dependencies`, `next-config` owns the `nextConfig` object, `turbo-config` the build's `env`, `web-env` the web app's `.env` and `.env.example`, and `fonts` the re-exports of `packages/ui/src/fonts/next.ts`. A new feature fills a slot the way base's MCP servers do: record it in a session whose base holds the owner, type its lines where its patch name sorts, and commit with `--depends-on` the patch it builds on. In `web-env`'s files the separator is a blank line: type a section with one blank line between it and each neighbour and none after its last line.
 
