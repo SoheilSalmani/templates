@@ -51,10 +51,19 @@ default = "not use_cube_cloud"
 when = "not use_cube_cloud"
 
 [[question]]
+id = "kube_context"
+kind = "string"
+prompt = "Dev Kubernetes context"
+description = "kubectl context that `mise run deploy dev` deploys to, and with deploy_kubernetes the deploy hooks of weft new; KUBE_CONTEXT overrides it for one deploy. The default, kind-kind, is the context `kind create cluster` makes. Staging and production deploy to the current context of the kubeconfig they are given. Asked with the Helm chart."
+example = "docker-desktop"
+default = "'kind-kind'"
+when = "use_helm"
+
+[[question]]
 id = "deploy_kubernetes"
 kind = "bool"
-prompt = "Install Cube and the data model in the current Kubernetes context once scaffolded?"
-description = "Runs `mise run deploy dev` as the last steps of weft new, first for the chart, then for the data model, and again when weft update changes them. Needs a kubectl context, ideally a local cluster such as kind, and the data source connection as exported CUBEJS_* variables, since .env does not exist yet. Asked with the Helm chart."
+prompt = "Install Cube and the data model in the dev Kubernetes context once scaffolded?"
+description = "Runs `mise run deploy dev` as the last steps of weft new, first for the chart, then for the data model, in kube_context, and again when weft update changes them or kube_context. Needs that context's cluster running, such as one `kind create cluster` makes, and the data source connection as exported CUBEJS_* variables, since .env does not exist yet. Asked with the Helm chart."
 default = "False"
 when = "use_helm"
 
