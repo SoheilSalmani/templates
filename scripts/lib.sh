@@ -43,6 +43,9 @@ PRIVATE_ANSWERS="--answer commit_skills=false --answer commit_mcp=false --answer
 # commit_* proof covers .miserc.toml and .config/mise/ as well.
 SERVICE_ANSWERS="--answer use_aws=true --answer use_snowflake=true"
 
+# The Alibaba Cloud features that need MaxCompute and DLF on, all at once.
+ALIBABA_OPTIONS="--answer use_dlf_encryption=true --answer kms_instance_id=kst-hzz65f17dd7e0xxxxxxxx --answer use_external_project=true --answer use_spark=true"
+
 # Answer combinations every template that extends base must pass `weft check`
 # under. Each line is a set of --answer flags.
 check_combinations() {
@@ -84,6 +87,8 @@ own_combinations() {
         "--answer use_dlc=true" \
         "--answer use_tencentcloud=false --answer use_alicloud=true" \
         "--answer use_tencentcloud=false --answer use_alicloud=true --answer use_maxcompute=true --answer use_dlf=true" \
+        "--answer use_tencentcloud=false --answer use_alicloud=true --answer use_dlf=true --answer use_paimon_tables=false --answer use_spark=true" \
+        "--answer use_tencentcloud=false --answer use_alicloud=true --answer use_maxcompute=true --answer use_dlf=true $ALIBABA_OPTIONS" \
         "--answer use_tencentcloud=false"
       ;;
     terraform)
@@ -100,7 +105,8 @@ own_combinations() {
         "--answer use_tencentcloud=true --answer use_infrastructure=true --answer infrastructure.use_dlc=true" \
         "--answer use_alicloud=true" \
         "--answer use_alicloud=true --answer use_infrastructure=true" \
-        "--answer use_alicloud=true --answer use_infrastructure=true --answer infrastructure.use_dlf=true"
+        "--answer use_alicloud=true --answer use_infrastructure=true --answer infrastructure.use_dlf=true" \
+        "--answer use_alicloud=true --answer use_infrastructure=true --answer infrastructure.use_dlf=true $(printf '%s' "$ALIBABA_OPTIONS" | sed 's/--answer /--answer infrastructure./g')"
       ;;
     nextjs)
       printf '%s\n' \

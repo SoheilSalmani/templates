@@ -1,7 +1,7 @@
 [template]
 name = "terraform-datalake"
 weft-version = "0.1"
-description = "Terraform for a data lake on Tencent Cloud or Alibaba Cloud, made to be mounted by another template. On Tencent Cloud: a private, encrypted, versioned COS bucket, and optionally a DLC Spark engine that creates Iceberg tables in it. On Alibaba Cloud: a private, encrypted, versioned OSS bucket, and optionally a MaxCompute project that reads it through external tables and a DLF catalog with Iceberg tables. It holds only the Terraform configuration and the scripts its resources run, so it mounts at the root next to base or under a directory such as infrastructure/; the template that mounts it adds the ignores, the Terraform pin, the README and the setup hooks."
+description = "Terraform for a data lake on Tencent Cloud or Alibaba Cloud, made to be mounted by another template. On Tencent Cloud: a private, encrypted, versioned COS bucket, and optionally a DLC Spark engine that creates Iceberg tables in it. On Alibaba Cloud: a private, encrypted, versioned OSS bucket and a developer role that people and pipelines assume, and optionally a MaxCompute project that reads the bucket through external tables, a DLF catalog for Paimon tables with the databases and tables Terraform defines, a KMS key for the catalog, an external project that maps the catalog into MaxCompute, and a Serverless Spark workspace. It holds only the Terraform configuration and the scripts its resources run, so it mounts at the root next to base or under a directory such as infrastructure/; the template that mounts it adds the ignores, the Terraform pin, the README and the setup hooks."
 
 [[question]]
 id = "use_tencentcloud"
@@ -22,7 +22,7 @@ when = "not use_tencentcloud"
 id = "bucket_name"
 kind = "string"
 prompt = "Bucket name"
-description = "The full bucket name. A COS bucket's ends in the account's APPID (<name>-<appid>), as the COS API and S3 clients use it, and a precondition checks the suffix against the account the credentials belong to; an OSS bucket's carries no suffix and is global across Alibaba Cloud accounts. Becomes the default of the bucket_name variable."
+description = "The full bucket name. A COS bucket's ends in the account's APPID (<name>-<appid>), as the COS API and S3 clients use it, and a precondition checks the suffix against the account the credentials belong to; an OSS bucket's carries no suffix and is global across Alibaba Cloud accounts, and also names the developer role (<bucket>-developer) and the CI user (<bucket>-ci). Becomes the default of the bucket_name variable."
 example = "demo-data-lake-1250000000"
 default = "''"
 when = "use_tencentcloud or use_alicloud"
@@ -57,7 +57,7 @@ when = "use_dlc"
 id = "use_maxcompute"
 kind = "bool"
 prompt = "Create a MaxCompute project that reads the bucket?"
-description = "Adds a pay-as-you-go MaxCompute project with schemas, the warehouse dbt-maxcompute builds into, and a RAM role, limited to the bucket, that MaxCompute assumes to read and write it through OSS external tables. MaxCompute must be activated in the region from the console first."
+description = "Adds a pay-as-you-go MaxCompute project with schemas and policy-based authorization, the warehouse dbt-maxcompute builds into; a RAM role, limited to the bucket, that MaxCompute assumes to read and write it through OSS external tables; and a developer project role that makes the developer role a user who reads and changes every schema and table. MaxCompute must be activated in the region from the console first."
 default = "False"
 when = "use_alicloud"
 
@@ -73,8 +73,8 @@ when = "use_maxcompute"
 [[question]]
 id = "use_dlf"
 kind = "bool"
-prompt = "Create a DLF catalog with Iceberg tables?"
-description = "Adds a DLF catalog, created through a ROS stack, and the Iceberg tables defined in iceberg_tables.tf, which Terraform creates and evolves by running modules/dlf-iceberg-table/iceberg_table.py with uv run --locked --script. DLF must be authorised and activated in the region from the console first, and the template that mounts this one generates the script's lock file."
+prompt = "Create a DLF catalog for Paimon tables?"
+description = "Adds a DLF catalog for Paimon tables, created through a ROS stack, with catalog-wide data permissions and trusted VPCs from variables, and read access for the developer role. DLF must be authorised and activated in the region from the console first."
 default = "False"
 when = "use_alicloud"
 
@@ -82,7 +82,57 @@ when = "use_alicloud"
 id = "dlf_catalog"
 kind = "string"
 prompt = "DLF catalog"
-description = "Name of the DLF catalog holding the Iceberg tables, which Iceberg clients pass as the warehouse: letters, digits and underscores, starting with a letter. Defaults to the bucket name with underscores for hyphens. Becomes the default of the dlf_catalog_name variable."
+description = "Name of the DLF catalog holding the Paimon tables, which Paimon clients pass as the warehouse: letters, digits and underscores, starting with a letter. Defaults to the bucket name with underscores for hyphens. Becomes the default of the dlf_catalog_name variable."
 example = "demo_data_lake"
 default = "bucket_name.replace('-', '_')"
+when = "use_dlf"
+
+[[question]]
+id = "use_paimon_tables"
+kind = "bool"
+prompt = "Define DLF databases and Paimon tables in Terraform?"
+description = "Adds paimon_tables.tf, where the catalog's databases and Paimon tables are defined, and the modules that create them, keep each database's grants and evolve each table's schema by running Python scripts with uv run --locked --script. The template that mounts this one generates the scripts' lock files."
+default = "use_dlf"
+when = "use_dlf"
+
+[[question]]
+id = "use_dlf_encryption"
+kind = "bool"
+prompt = "Encrypt the catalog's tables with a KMS key?"
+description = "Adds a KMS key for the catalog, in a KMS instance bought by hand, with which DLF encrypts the tables created with the table option oss.sse.kms.enabled. Once the catalog holds an encrypted table, its key cannot change."
+default = "False"
+when = "use_dlf"
+
+[[question]]
+id = "kms_instance_id"
+kind = "string"
+prompt = "KMS instance ID"
+description = "ID of the software key management instance, bought in the KMS console in the region, that holds the catalog's key. Becomes the default of the kms_instance_id variable."
+example = "kst-hzz65f17dd7e0xxxxxxxx"
+default = "''"
+when = "use_dlf_encryption"
+
+[[question]]
+id = "use_external_project"
+kind = "bool"
+prompt = "Map the catalog into MaxCompute through an external project?"
+description = "Adds a Paimon_DLF external project and its foreign server, through which MaxCompute SQL and dbt read the catalog's Paimon tables as <project>.<database>.<table>, with the developer role as a user. Alibaba Cloud turns Paimon_DLF external projects on for an account through a ticket, and creating the server takes the MaxCompute tenant role admin."
+default = "False"
+when = "use_maxcompute and use_dlf"
+
+[[question]]
+id = "external_project"
+kind = "string"
+prompt = "MaxCompute external project"
+description = "Name of the external project, global across Alibaba Cloud accounts: 3 to 28 lowercase letters, digits and underscores, starting with a letter. Defaults to the catalog name, lowercased and cut to 24 characters, followed by _ext. Becomes the default of the maxcompute_external_project_name variable; the foreign server takes the name followed by _dlf."
+example = "demo_data_lake_ext"
+default = "dlf_catalog.lower()[:24] + '_ext'"
+when = "use_external_project"
+
+[[question]]
+id = "use_spark"
+kind = "bool"
+prompt = "Run Spark jobs on the catalog in a Serverless Spark workspace?"
+description = "Adds a pay-as-you-go EMR Serverless Spark workspace with the catalog attached, the RAM role that every job run runs as, which reads the bucket and writes the catalog's tables, and the developer role as a member that starts job runs. Serverless Spark must be activated in the region first."
+default = "False"
 when = "use_dlf"
