@@ -1,0 +1,28 @@
+{
+  "title": "Next.js configuration",
+  "description": "Holds apps/web/next.config.ts; the root patch and each feature add their options to the slot inside the nextConfig object, in patch-name order, so features that each set an option commute.",
+  "depends_on": [
+    "base"
+  ],
+  "ops": [
+    {
+      "op": "create_file",
+      "path": "apps/web/next.config.ts",
+      "omit_when_empty": [
+        "entries"
+      ],
+      "content": [
+        "import type { NextConfig } from \"next\";",
+        "",
+        "const nextConfig: NextConfig = {",
+        {
+          "slot": "entries"
+        },
+        "};",
+        "",
+        "export default nextConfig;"
+      ],
+      "mode": 420
+    }
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "title": "Encrypted Paimon tables",
+  "description": "Makes the Paimon tables that Terraform defines wait for the catalog's KMS key, which a table that sets oss.sse.kms.enabled needs when it is created.",
+  "depends_on": [
+    "paimon-tables",
+    "dlf-encryption"
+  ],
+  "when": "use_paimon_tables and use_dlf_encryption",
+  "ops": [
+    {
+      "op": "modify_file",
+      "path": "paimon_tables.tf",
+      "hunks": [
+        {
+          "context_before": [
+            "  bucket       = try(each.value.bucket, null)",
+            "  options      = try(each.value.options, {})"
+          ],
+          "removed": [],
+          "added": [
+            "",
+            "  # A table that sets oss.sse.kms.enabled needs the catalog's key, which no input of the module",
+            "  # refers to.",
+            "  depends_on = [module.dlf_catalog_encryption]"
+          ],
+          "context_after": [
+            "}"
+          ]
+        }
+      ]
+    }
+  ]
+}

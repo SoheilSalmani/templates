@@ -1,0 +1,38 @@
+{
+  "title": "Newsreader font",
+  "description": "Adds Newsreader as the body text font: a next/font module in the ui package, loaded from Google Fonts by next/font/google, re-exported by fonts/next.ts so the root layout sets its --font-newsreader variable.",
+  "depends_on": [
+    "fonts"
+  ],
+  "when": "font_text == 'newsreader'",
+  "ops": [
+    {
+      "op": "create_file",
+      "path": "packages/ui/src/fonts/newsreader.ts",
+      "content": [
+        "import { Newsreader } from \"next/font/google\";",
+        "",
+        "export const newsreader = Newsreader({",
+        "  variable: \"--font-newsreader\",",
+        "  subsets: [\"latin\"],",
+        "});"
+      ],
+      "mode": 420
+    },
+    {
+      "op": "fill_slot",
+      "path": "packages/ui/src/fonts/next.ts",
+      "slot": "entries",
+      "key": "font-newsreader",
+      "lines": [
+        [
+          "export { newsreader } from \"@",
+          {
+            "answer": "package_name"
+          },
+          "/ui/fonts/newsreader\";"
+        ]
+      ]
+    }
+  ]
+}

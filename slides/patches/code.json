@@ -1,6 +1,6 @@
 {
   "title": "Animated code blocks",
-  "description": "Highlights fenced code at build time with Shiki in light and dark themes, so the browser gets tokens and no highlighter: titles, line numbers, highlight steps, folds that hide lines behind one line with an arrow until a step or a click opens them, diffs that switch between one column and before and after side by side, and Shiki notation comments in CodeBlock, tabs for several files, code read from a file, a line range or a #region so it keeps compiling, and code that shrinks to fit its slide or scrolls, to what is highlighted and by hand, in both windows. Magic moves morph code between versions token by token and mark the lines that changed, and a diff can play as one.",
+  "description": "Highlights fenced code at build time with Shiki in light and dark themes, so the browser gets tokens and no highlighter: titles, line numbers, highlight steps, folds that hide lines behind one line with an arrow until a step or a click opens them, diffs that switch between one column and before and after side by side, Shiki notation comments, and Jinja in SQL and YAML coloured as template code, as dbt writes it, in CodeBlock, tabs for several files, code read from a file, a line range or a #region so it keeps compiling, and code that shrinks to fit its slide or scrolls, to what is highlighted and by hand, in both windows. Magic moves morph code between versions token by token and mark the lines that changed, and a diff can play as one. A split diff's Before and After, a fold's count of lines and the Unified and Split buttons are in the deck's lang.",
   "depends_on": [
     "deck"
   ],
@@ -46,6 +46,8 @@
             "",
             "Shiki's notation comments work in every language and disappear from the slide: `// [!code ++]`, `// [!code --]`, `// [!code highlight]`, `// [!code focus]`, `// [!code error]`, `// [!code warning]` and `// [!code word:name]`.",
             "",
+            "Jinja inside `sql` and `yaml` fences, as dbt writes models and their properties, is coloured as template code rather than as the SQL or YAML around it: `{{ ref('stg_orders') }}`, `{% if is_incremental() %}` and `{# … #}`.",
+            "",
             "A magic move morphs code from one version to the next: tokens that stay move to their new place, the rest fade out or in, and lines holding new text are marked. Put the versions in a four-backtick `md magic-move` fence; each version is a step, and a version's own `{…}` highlights add steps after it.",
             "",
             "`````md",
@@ -64,94 +66,6 @@
           "context_after": [
             "## Presenting",
             ""
-          ]
-        }
-      ]
-    },
-    {
-      "op": "modify_file",
-      "path": "package.json",
-      "hunks": [
-        {
-          "context_before": [
-            "    \"@fontsource-variable/geist\": \"^5.3.0\",",
-            "    \"@fontsource-variable/geist-mono\": \"^5.3.0\","
-          ],
-          "removed": [],
-          "added": [
-            "    \"@shikijs/magic-move\": \"^4.4.3\","
-          ],
-          "context_after": [
-            "    \"class-variance-authority\": \"^0.7.1\",",
-            "    \"cmdk\": \"^1.1.1\","
-          ]
-        },
-        {
-          "context_before": [
-            "  \"devDependencies\": {",
-            "    \"@mdx-js/rollup\": \"^3.1.1\","
-          ],
-          "removed": [
-            "    \"@tailwindcss/vite\": \"^4.3.3\",",
-            "    \"@types/estree\": \"^1.0.9\","
-          ],
-          "added": [
-            "    \"@shikijs/transformers\": \"^4.4.3\",",
-            "    \"@tailwindcss/vite\": \"^4.3.3\",",
-            "    \"@types/estree\": \"^1.0.9\",",
-            "    \"@types/hast\": \"^3.0.5\","
-          ],
-          "context_after": [
-            "    \"@types/mdast\": \"^4.0.4\",",
-            "    \"@types/node\": \"^24.19.0\","
-          ]
-        },
-        {
-          "context_before": [
-            "    \"remark-mdx-frontmatter\": \"^6.0.0\",",
-            "    \"shadcn\": \"^4.21.0\","
-          ],
-          "removed": [],
-          "added": [
-            "    \"shiki\": \"^4.4.3\","
-          ],
-          "context_after": [
-            "    \"tailwindcss\": \"^4.3.3\",",
-            "    \"tw-animate-css\": \"^1.4.0\","
-          ]
-        }
-      ]
-    },
-    {
-      "op": "modify_file",
-      "path": "plugins/slides.ts",
-      "hunks": [
-        {
-          "context_before": [
-            "import type { Plugin } from \"vite\"",
-            "import { takeDependencies } from \"./dependencies.ts\""
-          ],
-          "removed": [],
-          "added": [
-            "import { remarkCode } from \"./remark-code.ts\""
-          ],
-          "context_after": [
-            "import { remarkInclude } from \"./remark-include.ts\"",
-            "import { remarkSlides, type RemarkSlidesOptions } from \"./remark-slides.ts\""
-          ]
-        },
-        {
-          "context_before": [
-            "      [remarkMdxFrontmatter, { default: {} }],",
-            "      remarkGfm,"
-          ],
-          "removed": [],
-          "added": [
-            "      remarkCode,"
-          ],
-          "context_after": [
-            "      [remarkSlides, slideOptions],",
-            "    ],"
           ]
         }
       ]
@@ -397,6 +311,94 @@
           "context_after": [
             "## The presenter view has your notes, the next slide and a timer",
             ""
+          ]
+        }
+      ]
+    },
+    {
+      "op": "modify_file",
+      "path": "package.json",
+      "hunks": [
+        {
+          "context_before": [
+            "    \"@fontsource-variable/geist\": \"^5.3.0\",",
+            "    \"@fontsource-variable/geist-mono\": \"^5.3.0\","
+          ],
+          "removed": [],
+          "added": [
+            "    \"@shikijs/magic-move\": \"^4.4.3\","
+          ],
+          "context_after": [
+            "    \"class-variance-authority\": \"^0.7.1\",",
+            "    \"cmdk\": \"^1.1.1\","
+          ]
+        },
+        {
+          "context_before": [
+            "  \"devDependencies\": {",
+            "    \"@mdx-js/rollup\": \"^3.1.1\","
+          ],
+          "removed": [
+            "    \"@tailwindcss/vite\": \"^4.3.3\",",
+            "    \"@types/estree\": \"^1.0.9\","
+          ],
+          "added": [
+            "    \"@shikijs/transformers\": \"^4.4.3\",",
+            "    \"@tailwindcss/vite\": \"^4.3.3\",",
+            "    \"@types/estree\": \"^1.0.9\",",
+            "    \"@types/hast\": \"^3.0.5\","
+          ],
+          "context_after": [
+            "    \"@types/mdast\": \"^4.0.4\",",
+            "    \"@types/node\": \"^24.19.0\","
+          ]
+        },
+        {
+          "context_before": [
+            "    \"remark-mdx-frontmatter\": \"^6.0.0\",",
+            "    \"shadcn\": \"^4.21.0\","
+          ],
+          "removed": [],
+          "added": [
+            "    \"shiki\": \"^4.4.3\","
+          ],
+          "context_after": [
+            "    \"tailwindcss\": \"^4.3.3\",",
+            "    \"tw-animate-css\": \"^1.4.0\","
+          ]
+        }
+      ]
+    },
+    {
+      "op": "modify_file",
+      "path": "plugins/slides.ts",
+      "hunks": [
+        {
+          "context_before": [
+            "import type { Plugin } from \"vite\"",
+            "import { takeDependencies } from \"./dependencies.ts\""
+          ],
+          "removed": [],
+          "added": [
+            "import { remarkCode } from \"./remark-code.ts\""
+          ],
+          "context_after": [
+            "import { remarkInclude } from \"./remark-include.ts\"",
+            "import { remarkSlides, type RemarkSlidesOptions } from \"./remark-slides.ts\""
+          ]
+        },
+        {
+          "context_before": [
+            "      [remarkMdxFrontmatter, { default: {} }],",
+            "      remarkGfm,"
+          ],
+          "removed": [],
+          "added": [
+            "      remarkCode,"
+          ],
+          "context_after": [
+            "      [remarkSlides, slideOptions],",
+            "    ],"
           ]
         }
       ]
@@ -1216,6 +1218,7 @@
         "  createHighlighter,",
         "  type BundledLanguage,",
         "  type Highlighter,",
+        "  type LanguageRegistration,",
         "} from \"shiki\"",
         "",
         "/**",
@@ -1223,6 +1226,73 @@
         " * the deck's light or dark mode picks one: https://shiki.style/themes",
         " */",
         "export const themes = { light: \"github-light\", dark: \"github-dark\" } as const",
+        "",
+        "/**",
+        " * Jinja inside SQL and YAML, as dbt writes models and their properties:",
+        " * `{{ ref('stg_orders') }}`, `{% if is_incremental() %}` and `{# … #}` are",
+        " * coloured as template code, not as the SQL or YAML around them.",
+        " */",
+        "const jinja: LanguageRegistration = {",
+        "  name: \"jinja-in-sql-and-yaml\",",
+        "  scopeName: \"template.jinja.embedded\",",
+        "  injectTo: [\"source.sql\", \"source.yaml\"],",
+        "  injectionSelector: \"L:source.sql -comment, L:source.yaml -comment\",",
+        "  patterns: [",
+        "    { include: \"#comment\" },",
+        "    { include: \"#statement\" },",
+        "    { include: \"#expression\" },",
+        "  ],",
+        "  repository: {",
+        "    comment: { name: \"comment.block.jinja\", begin: \"\\\\{#\", end: \"#\\\\}\" },",
+        "    statement: {",
+        "      name: \"meta.embedded.block.jinja\",",
+        "      begin: \"\\\\{%[-+]?\",",
+        "      end: \"[-+]?%\\\\}\",",
+        "      beginCaptures: {",
+        "        0: { name: \"punctuation.section.embedded.begin.jinja\" },",
+        "      },",
+        "      endCaptures: { 0: { name: \"punctuation.section.embedded.end.jinja\" } },",
+        "      patterns: [",
+        "        {",
+        "          name: \"keyword.control.jinja\",",
+        "          match:",
+        "            \"\\\\b(?:if|elif|else|endif|for|endfor|set|endset|macro|endmacro|call|endcall|filter|endfilter|block|endblock|do|import|from|include|with|endwith|materialization|endmaterialization|snapshot|endsnapshot|test|endtest|docs|enddocs|raw|endraw)\\\\b\",",
+        "        },",
+        "        { include: \"#code\" },",
+        "      ],",
+        "    },",
+        "    expression: {",
+        "      name: \"meta.embedded.inline.jinja\",",
+        "      begin: \"\\\\{\\\\{[-+]?\",",
+        "      end: \"[-+]?\\\\}\\\\}\",",
+        "      beginCaptures: {",
+        "        0: { name: \"punctuation.section.embedded.begin.jinja\" },",
+        "      },",
+        "      endCaptures: { 0: { name: \"punctuation.section.embedded.end.jinja\" } },",
+        "      patterns: [{ include: \"#code\" }],",
+        "    },",
+        "    code: {",
+        "      patterns: [",
+        "        { name: \"string.quoted.single.jinja\", match: \"'(?:[^'\\\\\\\\]|\\\\\\\\.)*'\" },",
+        "        { name: \"string.quoted.double.jinja\", match: '\"(?:[^\"\\\\\\\\]|\\\\\\\\.)*\"' },",
+        "        { name: \"constant.numeric.jinja\", match: \"\\\\b\\\\d+(?:\\\\.\\\\d+)?\\\\b\" },",
+        "        {",
+        "          name: \"constant.language.jinja\",",
+        "          match: \"\\\\b(?:true|false|none|True|False|None)\\\\b\",",
+        "        },",
+        "        {",
+        "          name: \"keyword.operator.jinja\",",
+        "          match: \"\\\\b(?:and|or|not|in|is|as)\\\\b|[|~+\\\\-*/%<>!=]=?\",",
+        "        },",
+        "        {",
+        "          match: \"\\\\b([A-Za-z_]\\\\w*)(?=\\\\s*\\\\()\",",
+        "          captures: { 1: { name: \"entity.name.function.jinja\" } },",
+        "        },",
+        "        { name: \"variable.other.jinja\", match: \"\\\\b[A-Za-z_]\\\\w*\\\\b\" },",
+        "      ],",
+        "    },",
+        "  },",
+        "}",
         "",
         "let highlighter: Promise<Highlighter> | undefined",
         "",
@@ -1233,7 +1303,9 @@
         "export async function highlighterFor(lang: string) {",
         "  highlighter ??= createHighlighter({",
         "    themes: Object.values(themes),",
-        "    langs: [],",
+        "    // Loaded with the injection, before Markdown or MDX can pull SQL or YAML",
+        "    // in without it: a grammar loads its injections only the first time.",
+        "    langs: [jinja, \"sql\", \"yaml\"],",
         "  })",
         "  const loaded = await highlighter",
         "  const known: BundledLanguage | \"text\" =",
@@ -1432,6 +1504,7 @@
         "  type RefObject,",
         "} from \"react\"",
         "import { useCanvasScale } from \"@/deck/canvas\"",
+        "import { useLabels } from \"@/deck/lang\"",
         "import { useShared } from \"@/deck/shared\"",
         "import { cn } from \"@/lib/utils\"",
         "import { CodeLines } from \"./code-lines\"",
@@ -1461,14 +1534,29 @@
         "  folds: [],",
         "}",
         "",
+        "/** The words code draws: a split diff's headers and the size of a fold. */",
+        "const LABELS = {",
+        "  en: {",
+        "    before: \"Before\",",
+        "    after: \"After\",",
+        "    lines: (count: number) => `${count} ${count === 1 ? \"line\" : \"lines\"}`,",
+        "  },",
+        "  fr: {",
+        "    before: \"Avant\",",
+        "    after: \"Après\",",
+        "    lines: (count: number) => `${count} ${count === 1 ? \"ligne\" : \"lignes\"}`,",
+        "  },",
+        "}",
+        "",
         "function unifiedColumn(",
         "  lines: CodeLine[],",
         "  folds: readonly Fold[],",
         "  open: ReadonlySet<number>,",
         "  lit: ReadonlySet<number>,",
+        "  sizeOf: (count: number) => string,",
         "  numbers?: number[]",
         "): Column {",
-        "  const folded = foldLines(lines, folds, open)",
+        "  const folded = foldLines(lines, folds, open, sizeOf)",
         "  const keys: (string | undefined)[] = []",
         "  folded.at.forEach((drawn, line) => {",
         "    if (line > 0) keys[drawn] = String(line - 1)",
@@ -1497,7 +1585,8 @@
         "  split: SplitDiff,",
         "  folds: readonly Fold[],",
         "  open: ReadonlySet<number>,",
-        "  lit: ReadonlySet<number>",
+        "  lit: ReadonlySet<number>,",
+        "  sizeOf: (count: number) => string",
         "): Column[] {",
         "  const rowFolds = foldRows(split.rows, folds)",
         "  const openRows = new Set<number>()",
@@ -1509,7 +1598,8 @@
         "    const folded = foldLines(",
         "      indices.map((index) => (index === null ? FILLER : lines[index])),",
         "      rowFolds.map(({ fold }) => fold),",
-        "      openRows",
+        "      openRows,",
+        "      sizeOf",
         "    )",
         "    const keys: (string | undefined)[] = []",
         "    const litRows = new Set<number>()",
@@ -1604,12 +1694,13 @@
         "  numbers?: number[]",
         "}) {",
         "  const splitting = split !== undefined && view === \"split\"",
+        "  const labels = useLabels(LABELS)",
         "  const columns = useMemo(",
         "    () =>",
         "      split && splitting",
-        "        ? splitColumns(lines, split, folds, open, lit)",
-        "        : [unifiedColumn(lines, folds, open, lit, numbers)],",
-        "    [lines, split, splitting, folds, open, lit, numbers]",
+        "        ? splitColumns(lines, split, folds, open, lit, labels.lines)",
+        "        : [unifiedColumn(lines, folds, open, lit, labels.lines, numbers)],",
+        "    [lines, split, splitting, folds, open, lit, labels, numbers]",
         "  )",
         "  const box = useRef<HTMLDivElement>(null)",
         "  useSwitchAnimation(box, columns, view, split !== undefined)",
@@ -1656,7 +1747,7 @@
         "        ? columns.map((column) => (",
         "            <div key={column.side} className=\"flex min-w-0 flex-col\">",
         "              <div className=\"px-(--code-pad-x) pt-2 font-sans text-xs font-medium tracking-wide text-muted-foreground uppercase\">",
-        "                {column.side === \"before\" ? \"Before\" : \"After\"}",
+        "                {column.side === \"before\" ? labels.before : labels.after}",
         "              </div>",
         "              {pane(column)}",
         "            </div>",
@@ -2648,12 +2739,14 @@
         " * front of the lines it holds, which are marked `folded` while it is shut.",
         " * Every line is always drawn, so a fold opening and shutting animates, and",
         " * the fold's own line stays either way, its arrow saying which it is. The",
-        " * `hunk` mark keeps it out of the line numbers.",
+        " * `hunk` mark keeps it out of the line numbers. `sizeOf` puts a count of",
+        " * lines into words, in the deck's language.",
         " */",
         "export function foldLines(",
         "  lines: CodeLine[],",
         "  folds: readonly Fold[],",
-        "  open: ReadonlySet<number>",
+        "  open: ReadonlySet<number>,",
+        "  sizeOf: (count: number) => string",
         "): FoldedLines {",
         "  const at: number[] = [0]",
         "  const summaries = new Map<number, number>()",
@@ -2669,7 +2762,7 @@
         "    if (starting !== -1) {",
         "      const marks: LineMark[] = [\"hunk\", \"fold-summary\"]",
         "      drawn.push({",
-        "        tokens: summaryOf(folds[starting], lines),",
+        "        tokens: summaryOf(folds[starting], lines, sizeOf),",
         "        marks: open.has(starting) ? [...marks, \"fold-open\"] : marks,",
         "      })",
         "      summaries.set(drawn.length, starting)",
@@ -2691,14 +2784,17 @@
         " * A fold's own line, at the indent of its first line of code: the arrow,",
         " * drawn by `.code-fold-arrow`, then `validation · 8 lines`.",
         " */",
-        "function summaryOf({ start, end, label }: Fold, lines: CodeLine[]) {",
+        "function summaryOf(",
+        "  { start, end, label }: Fold,",
+        "  lines: CodeLine[],",
+        "  sizeOf: (count: number) => string",
+        ") {",
         "  const first = lines",
         "    .slice(start - 1, end)",
         "    .map(({ tokens }) => tokens.map(({ content }) => content).join(\"\"))",
         "    .find((text) => text.trim())",
         "  const indent = /^\\s*/.exec(first ?? \"\")?.[0] ?? \"\"",
-        "  const count = end - start + 1",
-        "  const size = `${count} ${count === 1 ? \"line\" : \"lines\"}`",
+        "  const size = sizeOf(end - start + 1)",
         "  return [",
         "    { content: indent },",
         "    { content: \"\", className: \"code-fold-arrow\" },",
@@ -3010,8 +3106,14 @@
       "path": "src/code/view-switch.tsx",
       "content": [
         "import { useLayoutEffect, useState, type ReactNode } from \"react\"",
+        "import { useLabels } from \"@/deck/lang\"",
         "import { useShared } from \"@/deck/shared\"",
         "import type { DiffView, SplitDiff } from \"./types\"",
+        "",
+        "const LABELS = {",
+        "  en: { unified: \"Unified\", split: \"Split\" },",
+        "  fr: { unified: \"Unifié\", split: \"Côte à côte\" },",
+        "}",
         "",
         "/** A diff's view, the same in every window until the slide changes. */",
         "export function useDiffView(",
@@ -3098,6 +3200,7 @@
         "  view: DiffView",
         "  onView: (view: DiffView) => void",
         "}) {",
+        "  const labels = useLabels(LABELS)",
         "  return (",
         "    <span",
         "      role=\"group\"",
@@ -3111,9 +3214,9 @@
         "          aria-pressed={view === option}",
         "          onMouseDown={(event) => event.preventDefault()}",
         "          onClick={() => onView(option)}",
-        "          className=\"rounded px-1.5 py-0.5 text-muted-foreground capitalize transition-colors hover:text-foreground aria-pressed:bg-muted aria-pressed:text-foreground\"",
+        "          className=\"rounded px-1.5 py-0.5 whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground aria-pressed:bg-muted aria-pressed:text-foreground\"",
         "        >",
-        "          {option}",
+        "          {labels[option]}",
         "        </button>",
         "      ))}",
         "    </span>",

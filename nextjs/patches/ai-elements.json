@@ -1,0 +1,35 @@
+{
+  "title": "AI Elements dependencies",
+  "description": "Declares in the web app every npm package the AI Elements components import, the AI SDK on the v6 line they are written for, Streamdown, React Flow, Shiki, Motion and the rest, because the shadcn CLI writes the components into apps/web but their dependencies into the ui package, where the web app cannot resolve them.",
+  "depends_on": [
+    "shadcn-ui"
+  ],
+  "when": "'ai-elements' in shadcn_registries",
+  "ops": [
+    {
+      "op": "fill_slot",
+      "path": "apps/web/package.json",
+      "slot": "entries",
+      "key": "ai-elements",
+      "lines": [
+        "    \"@radix-ui/react-use-controllable-state\": \"^1.2.6\",",
+        "    \"@rive-app/react-webgl2\": \"^4.36.0\",",
+        "    \"@streamdown/cjk\": \"^1.0.4\",",
+        "    \"@streamdown/code\": \"^2.0.0\",",
+        "    \"@streamdown/math\": \"^1.0.3\",",
+        "    \"@streamdown/mermaid\": \"^1.0.3\",",
+        "    \"@xyflow/react\": \"^12.12.0\",",
+        "    \"ai\": \"^6.0.303\",",
+        "    \"ansi-to-react\": \"^6.2.6\",",
+        "    \"media-chrome\": \"^4.19.3\",",
+        "    \"motion\": \"^14.1.0\",",
+        "    \"nanoid\": \"^6.0.2\",",
+        "    \"react-jsx-parser\": \"^2.4.1\",",
+        "    \"shiki\": \"^4.5.0\",",
+        "    \"streamdown\": \"^2.7.0\",",
+        "    \"tokenlens\": \"^1.3.1\",",
+        "    \"use-stick-to-bottom\": \"^1.1.6\""
+      ]
+    }
+  ]
+}

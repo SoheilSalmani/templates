@@ -1,0 +1,42 @@
+{
+  "title": "AWS profile per environment",
+  "description": "Adds .config/mise/conf.d/aws.toml, which pins the AWS CLI 2 and sets AWS_PROFILE to the project slug followed by the selected mise config environment, so each person keeps the credentials in their own ~/.aws/config.",
+  "depends_on": [
+    "mise-environments"
+  ],
+  "when": "use_aws",
+  "ops": [
+    {
+      "op": "create_file",
+      "path": ".config/mise/conf.d/aws.toml",
+      "content": [
+        "# AWS for this project, which mise loads on top of mise.toml. AWS_PROFILE follows the",
+        [
+          "# selected config environment: ",
+          {
+            "answer": "project_slug"
+          },
+          "-dev by default, ",
+          {
+            "answer": "project_slug"
+          },
+          "-staging under"
+        ],
+        "# `mise -E staging`. Define those profiles in your own ~/.aws/config, for example with",
+        "# `aws configure sso`, so that no credential is stored in this repository.",
+        "[tools]",
+        "aws-cli = \"2\"",
+        "",
+        "[env]",
+        [
+          "AWS_PROFILE = \"",
+          {
+            "answer": "project_slug"
+          },
+          "-{{ mise_env | last }}\""
+        ]
+      ],
+      "mode": 420
+    }
+  ]
+}

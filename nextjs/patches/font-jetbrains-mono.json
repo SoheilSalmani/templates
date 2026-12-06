@@ -1,0 +1,38 @@
+{
+  "title": "JetBrains Mono font",
+  "description": "Adds JetBrains Mono as the monospace font: a next/font module in the ui package, loaded from Google Fonts by next/font/google, re-exported by fonts/next.ts so the root layout sets its --font-jetbrains-mono variable.",
+  "depends_on": [
+    "fonts"
+  ],
+  "when": "font_mono == 'jetbrains-mono'",
+  "ops": [
+    {
+      "op": "create_file",
+      "path": "packages/ui/src/fonts/jetbrains-mono.ts",
+      "content": [
+        "import { JetBrains_Mono } from \"next/font/google\";",
+        "",
+        "export const jetbrainsMono = JetBrains_Mono({",
+        "  variable: \"--font-jetbrains-mono\",",
+        "  subsets: [\"latin\"],",
+        "});"
+      ],
+      "mode": 420
+    },
+    {
+      "op": "fill_slot",
+      "path": "packages/ui/src/fonts/next.ts",
+      "slot": "entries",
+      "key": "font-jetbrains-mono",
+      "lines": [
+        [
+          "export { jetbrainsMono } from \"@",
+          {
+            "answer": "package_name"
+          },
+          "/ui/fonts/jetbrains-mono\";"
+        ]
+      ]
+    }
+  ]
+}

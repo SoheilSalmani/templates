@@ -1,0 +1,38 @@
+{
+  "title": "Figtree font",
+  "description": "Adds Figtree as the UI or body text font: a next/font module in the ui package, loaded from Google Fonts by next/font/google, re-exported by fonts/next.ts so the root layout sets its --font-figtree variable.",
+  "depends_on": [
+    "fonts"
+  ],
+  "when": "'figtree' in [font_ui, font_text]",
+  "ops": [
+    {
+      "op": "create_file",
+      "path": "packages/ui/src/fonts/figtree.ts",
+      "content": [
+        "import { Figtree } from \"next/font/google\";",
+        "",
+        "export const figtree = Figtree({",
+        "  variable: \"--font-figtree\",",
+        "  subsets: [\"latin\"],",
+        "});"
+      ],
+      "mode": 420
+    },
+    {
+      "op": "fill_slot",
+      "path": "packages/ui/src/fonts/next.ts",
+      "slot": "entries",
+      "key": "font-figtree",
+      "lines": [
+        [
+          "export { figtree } from \"@",
+          {
+            "answer": "package_name"
+          },
+          "/ui/fonts/figtree\";"
+        ]
+      ]
+    }
+  ]
+}

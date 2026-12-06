@@ -2,6 +2,8 @@
 .env
 
 # Personal overrides (mise)
+.miserc.local.toml
+mise.*.local.toml
 mise.local.toml
 
 # Compiled files (Python)
@@ -25,7 +27,7 @@ crash.*.log
 *.tfvars
 *.tfvars.json
 
-# Script lock file (uv)
-# uv lock --script writes it, and a setup hook of the mounting template
-# regenerates it.
-iceberg_table.py.lock
+# Script lock files (uv)
+# uv lock --script writes them, and a setup hook of the mounting template
+# regenerates them.
+*.py.lock

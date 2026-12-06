@@ -1,0 +1,32 @@
+{
+  "title": "pnpm install in Paseo worktrees",
+  "description": "Appends pnpm install to the Paseo worktree setup, after the mise step and through mise exec, so each worktree starts with the workspace's dependencies installed under its pinned pnpm, since node_modules is gitignored.",
+  "depends_on": [
+    "paseo"
+  ],
+  "ops": [
+    {
+      "op": "modify_file",
+      "path": "paseo.json",
+      "hunks": [
+        {
+          "context_before": [
+            "  \"worktree\": {",
+            "    \"setup\": ["
+          ],
+          "removed": [
+            "      \"mise trust -q && mise install -y\""
+          ],
+          "added": [
+            "      \"mise trust -q && mise install -y\",",
+            "      \"mise exec -- pnpm install\""
+          ],
+          "context_after": [
+            "    ]",
+            "  }"
+          ]
+        }
+      ]
+    }
+  ]
+}

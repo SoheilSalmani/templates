@@ -1,0 +1,103 @@
+{
+  "title": "Stripe billing package",
+  "description": "Adds packages/billing, an empty workspace package with the shared ESLint and TypeScript configuration, reserved for Stripe billing and subscriptions; the integration itself is still to be written.",
+  "depends_on": [
+    "nextjs"
+  ],
+  "when": "use_stripe",
+  "ops": [
+    {
+      "op": "create_file",
+      "path": "packages/billing/eslint.config.mjs",
+      "content": [
+        [
+          "import libraryConfig from \"@",
+          {
+            "answer": "package_name"
+          },
+          "/eslint-config/library\";"
+        ],
+        "import { defineConfig } from \"eslint/config\";",
+        "",
+        "export default defineConfig([",
+        "  libraryConfig,",
+        "  {",
+        "    files: [\"**/*.ts\", \"**/*.tsx\"],",
+        "    languageOptions: {",
+        "      parserOptions: {",
+        "        project: \"./tsconfig.json\",",
+        "      },",
+        "    },",
+        "    rules: {",
+        "      \"turbo/no-undeclared-env-vars\": [",
+        "        \"error\",",
+        "        {",
+        "          allowList: [\"NODE_ENV\"],",
+        "        },",
+        "      ],",
+        "    },",
+        "  },",
+        "]);"
+      ],
+      "mode": 420
+    },
+    {
+      "op": "create_file",
+      "path": "packages/billing/package.json",
+      "content": [
+        "{",
+        [
+          "  \"name\": \"@",
+          {
+            "answer": "package_name"
+          },
+          "/billing\","
+        ],
+        "  \"version\": \"0.1.0\",",
+        "  \"private\": true,",
+        "  \"scripts\": {",
+        "    \"lint\": \"eslint\"",
+        "  },",
+        "  \"devDependencies\": {",
+        "    \"@types/node\": \"^25.5.2\",",
+        [
+          "    \"@",
+          {
+            "answer": "package_name"
+          },
+          "/eslint-config\": \"workspace:*\","
+        ],
+        [
+          "    \"@",
+          {
+            "answer": "package_name"
+          },
+          "/typescript-config\": \"workspace:*\","
+        ],
+        "    \"eslint\": \"^10.1.0\",",
+        "    \"typescript\": \"^6.0.2\"",
+        "  }",
+        "}"
+      ],
+      "mode": 420
+    },
+    {
+      "op": "create_file",
+      "path": "packages/billing/tsconfig.json",
+      "content": [
+        "{",
+        [
+          "  \"extends\": \"@",
+          {
+            "answer": "package_name"
+          },
+          "/typescript-config/base.json\","
+        ],
+        "  \"include\": [\"next-env.d.ts\", \"**/*.ts\", \"**/*.tsx\", \"tsup.config.ts\"],",
+        "  \"exclude\": [\"node_modules\"]",
+        "}"
+      ],
+      "mode": 420
+    }
+  ]
+}

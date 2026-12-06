@@ -1,7 +1,7 @@
 [template]
 name = "terraform"
 weft-version = "0.1"
-description = "A Terraform repository for Tencent Cloud or Alibaba Cloud: the terraform-datalake template mounted at the root (on Tencent Cloud a COS bucket, and optionally a DLC engine with Iceberg tables; on Alibaba Cloud an OSS bucket, and optionally a MaxCompute project and a DLF catalog with Iceberg tables), Terraform pinned by mise, its ignores, a README with the credentials, the console steps and the init, plan and apply recipe on local state, and terraform init at setup and in each Paseo worktree. On base: the house editor, git, mise, Paseo, agent-instruction, skill and MCP configuration."
+description = "A Terraform repository for Tencent Cloud or Alibaba Cloud: the terraform-datalake template mounted at the root (on Tencent Cloud a COS bucket, and optionally a DLC engine with Iceberg tables; on Alibaba Cloud an OSS bucket and a developer role, and optionally a MaxCompute project, a DLF catalog with Paimon databases and tables, a KMS key for the catalog, a MaxCompute external project and a Serverless Spark workspace), Terraform pinned by mise, its ignores, a README with the credentials and the init, plan and apply recipe, a guide per Alibaba Cloud feature in docs/, and terraform init at setup and in each Paseo worktree. On Alibaba Cloud it can keep each environment's state in OSS, with a bootstrap configuration per account, and deploy it from GitLab CI, and it pins terraform-docs for the modules' READMEs and offers the documenting-terraform skill. On base: the house editor, git, mise, Paseo, agent-instruction, skill and MCP configuration."
 extends = "../base"
 
 [[question]]
@@ -47,7 +47,7 @@ when = "use_dlc"
 id = "use_maxcompute"
 kind = "bool"
 prompt = "Create a MaxCompute project that reads the bucket?"
-description = "Adds a pay-as-you-go MaxCompute project with schemas, the warehouse dbt-maxcompute builds into, a RAM role limited to the bucket that MaxCompute assumes to read and write it through OSS external tables, and a README section on activating MaxCompute in the console and on who can use the project. Asked on Alibaba Cloud."
+description = "Adds a pay-as-you-go MaxCompute project with schemas and policy-based authorization, the warehouse dbt-maxcompute builds into; a RAM role limited to the bucket that MaxCompute assumes to read and write it through OSS external tables; a developer project role for the developer role; and docs/maxcompute.md on activating MaxCompute and connecting dbt. Asked on Alibaba Cloud."
 default = "False"
 when = "use_alicloud"
 
@@ -63,8 +63,8 @@ when = "use_maxcompute"
 [[question]]
 id = "use_dlf"
 kind = "bool"
-prompt = "Create a DLF catalog with Iceberg tables?"
-description = "Adds a DLF catalog and the Iceberg tables of iceberg_tables.tf, which Terraform creates by running a script with uv; pins uv in mise.toml, writes the script's lock file before the first commit, and adds a README section on the console steps, the tables and depositing data. Asked on Alibaba Cloud."
+prompt = "Create a DLF catalog for Paimon tables?"
+description = "Adds a DLF catalog for Paimon tables, with catalog-wide grants and trusted VPCs from variables and read access for the developer role, and docs/dlf.md and docs/paimon-clients.md on the console steps and on reaching the catalog from Spark, Flink and Python. Asked on Alibaba Cloud."
 default = "False"
 when = "use_alicloud"
 
@@ -72,16 +72,102 @@ when = "use_alicloud"
 id = "dlf_catalog"
 kind = "string"
 prompt = "DLF catalog"
-description = "Name of the DLF catalog holding the Iceberg tables, which Iceberg clients pass as the warehouse: letters, digits and underscores, starting with a letter. Defaults to the bucket name with underscores for hyphens. Becomes the default of the dlf_catalog_name variable."
+description = "Name of the DLF catalog holding the Paimon tables, which Paimon clients pass as the warehouse: letters, digits and underscores, starting with a letter. Defaults to the bucket name with underscores for hyphens. Becomes the default of the dlf_catalog_name variable."
 example = "demo_data_lake"
 default = "bucket_name.replace('-', '_')"
 when = "use_dlf"
+
+[[question]]
+id = "use_paimon_tables"
+kind = "bool"
+prompt = "Define DLF databases and Paimon tables in Terraform?"
+description = "Adds paimon_tables.tf, where the catalog's databases and Paimon tables are defined, the modules that create them, keep each database's grants and evolve each table's schema by running Python scripts with uv, and docs/paimon-tables.md."
+default = "use_dlf"
+when = "use_dlf"
+
+[[question]]
+id = "use_dlf_encryption"
+kind = "bool"
+prompt = "Encrypt the catalog's tables with a KMS key?"
+description = "Adds a KMS key for the catalog, in a KMS instance bought by hand, with which DLF encrypts the tables created with the table option oss.sse.kms.enabled, and docs/table-encryption.md. Once the catalog holds an encrypted table, its key cannot change."
+default = "False"
+when = "use_dlf"
+
+[[question]]
+id = "kms_instance_id"
+kind = "string"
+prompt = "KMS instance ID"
+description = "ID of the software key management instance, bought in the KMS console in the region, that holds the catalog's key. Becomes the default of the kms_instance_id variable."
+example = "kst-hzz65f17dd7e0xxxxxxxx"
+default = "''"
+when = "use_dlf_encryption"
+
+[[question]]
+id = "use_external_project"
+kind = "bool"
+prompt = "Map the catalog into MaxCompute through an external project?"
+description = "Adds a Paimon_DLF external project and its foreign server, through which MaxCompute SQL and dbt read the catalog's Paimon tables as <project>.<database>.<table>, with the developer role as a user, and docs/external-project.md. Alibaba Cloud turns Paimon_DLF external projects on for an account through a ticket. Asked with both MaxCompute and DLF."
+default = "False"
+when = "use_maxcompute and use_dlf"
+
+[[question]]
+id = "external_project"
+kind = "string"
+prompt = "MaxCompute external project"
+description = "Name of the external project, global across Alibaba Cloud accounts: 3 to 28 lowercase letters, digits and underscores, starting with a letter. Defaults to the catalog name, lowercased and cut to 24 characters, followed by _ext. Becomes the default of the maxcompute_external_project_name variable."
+example = "demo_data_lake_ext"
+default = "dlf_catalog.lower()[:24] + '_ext'"
+when = "use_external_project"
+
+[[question]]
+id = "use_spark"
+kind = "bool"
+prompt = "Run Spark jobs on the catalog in a Serverless Spark workspace?"
+description = "Adds a pay-as-you-go EMR Serverless Spark workspace with the catalog attached, the RAM role that every job run runs as, the developer role as a member that starts job runs, and docs/spark.md."
+default = "False"
+when = "use_dlf"
+
+[[question]]
+id = "use_remote_state"
+kind = "bool"
+prompt = "Keep each environment's state in OSS, with a bootstrap configuration per account?"
+description = "Adds bootstrap/, which an administrator applies once per account to create the OSS state bucket, its Tablestore lock table, the RAM users that plan and apply in CI, a group whose members may switch to developer roles, and an ActionTrail trail into SLS; the root's OSS backend, with one state per environment, lake/<environment>, whose variables are in accounts/<account>/environments/<environment>/lake.tfvars; and docs/deployment.md. With GitLab, it also adds a pipeline that plans each environment in merge requests and applies it on the default branch. Asked on Alibaba Cloud."
+default = "False"
+when = "use_alicloud"
+
+[[question]]
+id = "account"
+kind = "string"
+prompt = "Account name"
+description = "Short name of the Alibaba Cloud account that hosts the first environment, in lowercase letters and digits: the directory accounts/<account>/, and, in upper case, the names of the CI variables that hold its AccessKeys."
+example = "prod"
+default = "'main'"
+when = "use_remote_state"
+
+[[question]]
+id = "environment"
+kind = "string"
+prompt = "Environment name"
+description = "Name of the first environment, in lowercase letters, digits and hyphens: the directory accounts/<account>/environments/<environment>/ and the state lake/<environment>. The variables' defaults are this environment's values."
+example = "dev"
+default = "'dev'"
+when = "use_remote_state"
+
+[[question]]
+id = "account_prefix"
+kind = "string"
+prompt = "Account resource prefix"
+description = "Prefix of the names of the account's bootstrap resources: the state bucket <prefix>-tfstate, the Tablestore instance <prefix>-tf, the CI users <prefix>-terraform-plan and <prefix>-terraform-apply, and the people group <prefix>-people. Bucket names are global across Alibaba Cloud, so it must be free: 3 to 13 lowercase letters, digits and hyphens, starting with a letter. Defaults to the bucket name's first word and the account name."
+example = "acme-prod"
+default = "(bucket_name.split('-')[0][:8] + '-' + account)[:13].rstrip('-')"
+when = "use_remote_state"
 
 [refine.project_name]
 description = "Human-facing name; becomes the README title."
 
 [refine.stack_skills]
-choices = []
+choices = ["terraform"]
+default = "['terraform']"
 
 # The Terraform configuration is its own template, so a dbt project can mount
 # the same code under infrastructure/. Mounted at the root, it adds only .tf
@@ -103,6 +189,12 @@ use_maxcompute = "use_maxcompute"
 maxcompute_project = "maxcompute_project"
 use_dlf = "use_dlf"
 dlf_catalog = "dlf_catalog"
+use_paimon_tables = "use_paimon_tables"
+use_dlf_encryption = "use_dlf_encryption"
+kms_instance_id = "kms_instance_id"
+use_external_project = "use_external_project"
+external_project = "external_project"
+use_spark = "use_spark"
 
 [[preset]]
 name = "with-dlc"

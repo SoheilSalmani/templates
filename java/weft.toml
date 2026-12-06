@@ -51,7 +51,7 @@ prompt = "Add Renovate dependency-update config?"
 default = "True"
 
 [refine.commit_mise]
-description = "When false, mise.toml is gitignored like mise.local.toml and copied into every new git worktree. Any false commit_* answer also gitignores paseo.json and .weft/."
+description = "When false, mise.toml, .miserc.toml and .config/mise/ are gitignored like mise.local.toml and copied into every new git worktree. Any false commit_* answer also gitignores paseo.json and .weft/."
 
 [refine.stack_skills]
 choices = []

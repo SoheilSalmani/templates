@@ -1,0 +1,42 @@
+{
+  "title": "mise config environments",
+  "description": "Adds .miserc.toml, which selects the dev config environment unless mise -E or MISE_ENV names another, and says in AGENTS.md how to select one. Each service's file in .config/mise/conf.d/ turns that name into its profile or connection, so the repository holds neither a file per environment nor a credential.",
+  "depends_on": [
+    "instructions",
+    "mise"
+  ],
+  "when": "use_aws or use_snowflake",
+  "ops": [
+    {
+      "op": "modify_file",
+      "path": "AGENTS.md",
+      "hunks": [
+        {
+          "context_before": [
+            "",
+            "- `mise install` provisions the toolchain pinned in `mise.toml`. Personal additions go in `mise.local.toml`, which is gitignored; never edit `mise.toml` for a one-machine need."
+          ],
+          "removed": [],
+          "added": [
+            "- `mise -E <environment>` runs a command against one config environment, such as `mise -E staging exec -- <command>`; without it mise selects `dev`, from `.miserc.toml`. Each file in `.config/mise/conf.d/` turns that name into a service's profile or connection; the credentials stay in each person's own configuration, never in this repository."
+          ],
+          "context_after": [
+            "",
+            "## Skills"
+          ]
+        }
+      ]
+    },
+    {
+      "op": "create_file",
+      "path": ".miserc.toml",
+      "content": [
+        "# The mise config environment selected when neither `mise -E` nor MISE_ENV names",
+        "# one. The files in .config/mise/conf.d/ turn its name into each service's profile",
+        "# or connection. A personal default goes in .miserc.local.toml, which git ignores.",
+        "env = [\"dev\"]"
+      ],
+      "mode": 420
+    }
+  ]
+}

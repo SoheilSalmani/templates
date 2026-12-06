@@ -1,0 +1,347 @@
+{
+  "title": "Prisma ORM",
+  "description": "Adds packages/database, a Prisma 7 client generated into generated/ and exported with its types, the db:* scripts at the root and their Turborepo tasks, with the build and dev tasks generating the client first, and DATABASE_URL in its .env and the web app's, from the database URL answer; the driver adapter comes with the database answered.",
+  "depends_on": [
+    "web-env"
+  ],
+  "when": "use_prisma",
+  "ops": [
+    {
+      "op": "fill_slot",
+      "path": "apps/web/package.json",
+      "slot": "entries",
+      "key": "prisma",
+      "lines": [
+        [
+          "    \"@",
+          {
+            "answer": "package_name"
+          },
+          "/database\": \"workspace:*\""
+        ]
+      ]
+    },
+    {
+      "op": "modify_file",
+      "path": "package.json",
+      "hunks": [
+        {
+          "context_before": [
+            "    \"dev\": \"turbo dev\",",
+            "    \"lint\": \"turbo lint\","
+          ],
+          "removed": [],
+          "added": [
+            "    \"db:generate\": \"turbo db:generate\",",
+            "    \"db:migrate\": \"turbo db:migrate\",",
+            "    \"db:deploy\": \"turbo db:deploy\",",
+            "    \"db:seed\": \"turbo db:seed\",",
+            "    \"db:studio\": \"turbo db:studio\","
+          ],
+          "context_after": [
+            "    \"prettier:format\": \"prettier --write .\",",
+            "    \"prettier:check\": \"prettier --check .\","
+          ]
+        }
+      ]
+    },
+    {
+      "op": "modify_file",
+      "path": "turbo.json",
+      "hunks": [
+        {
+          "context_before": [
+            "  \"globalEnv\": [\"NODE_ENV\"],",
+            "  \"tasks\": {"
+          ],
+          "removed": [
+            "    \"build\": {",
+            "      \"dependsOn\": [\"^build\"],"
+          ],
+          "added": [
+            "    \"db:generate\": {",
+            "      \"cache\": false,",
+            "      \"env\": [\"DATABASE_URL\"]",
+            "    },",
+            "    \"db:migrate\": {",
+            "      \"cache\": false,",
+            "      \"persistent\": true",
+            "    },",
+            "    \"db:deploy\": {",
+            "      \"cache\": false",
+            "    },",
+            "    \"db:seed\": {",
+            "      \"cache\": false",
+            "    },",
+            "    \"db:studio\": {",
+            "      \"cache\": false",
+            "    },",
+            "    \"build\": {",
+            "      \"dependsOn\": [\"^build\", \"^db:generate\"],"
+          ],
+          "context_after": [
+            "      \"env\": ["
+          ]
+        },
+        {
+          "context_before": [
+            "    },",
+            "    \"dev\": {"
+          ],
+          "removed": [],
+          "added": [
+            "      \"dependsOn\": [\"^db:generate\"],"
+          ],
+          "context_after": [
+            "      \"cache\": false,",
+            "      \"persistent\": true"
+          ]
+        }
+      ]
+    },
+    {
+      "op": "fill_slot",
+      "path": "turbo.json",
+      "slot": "entries",
+      "key": "prisma",
+      "lines": [
+        "        \"DATABASE_URL\""
+      ]
+    },
+    {
+      "op": "fill_slot",
+      "path": "apps/web/.env",
+      "slot": "entries",
+      "key": "prisma",
+      "lines": [
+        "# Connection URL of the database (Prisma)",
+        [
+          "DATABASE_URL=\"",
+          {
+            "answer": "prisma_database_url"
+          },
+          "\""
+        ]
+      ]
+    },
+    {
+      "op": "fill_slot",
+      "path": "apps/web/.env.example",
+      "slot": "entries",
+      "key": "prisma",
+      "lines": [
+        "# Connection URL of the database (Prisma)",
+        "DATABASE_URL=\"\""
+      ]
+    },
+    {
+      "op": "create_file",
+      "path": "packages/database/.env",
+      "content": [
+        "# Connection URL of the database (Prisma)",
+        [
+          "DATABASE_URL=\"",
+          {
+            "answer": "prisma_database_url"
+          },
+          "\""
+        ]
+      ],
+      "mode": 420
+    },
+    {
+      "op": "create_file",
+      "path": "packages/database/.env.example",
+      "content": [
+        "# Connection URL of the database (Prisma)",
+        "DATABASE_URL=\"\""
+      ],
+      "mode": 420
+    },
+    {
+      "op": "create_file",
+      "path": "packages/database/eslint.config.mjs",
+      "content": [
+        [
+          "import libraryConfig from \"@",
+          {
+            "answer": "package_name"
+          },
+          "/eslint-config/library\";"
+        ],
+        "import { defineConfig, globalIgnores } from \"eslint/config\";",
+        "",
+        "export default defineConfig([",
+        "  globalIgnores([\"generated/\"]),",
+        "  libraryConfig,",
+        "  {",
+        "    files: [\"**/*.ts\", \"**/*.tsx\"],",
+        "    languageOptions: {",
+        "      parserOptions: {",
+        "        project: \"./tsconfig.json\",",
+        "      },",
+        "    },",
+        "    rules: {",
+        "      \"turbo/no-undeclared-env-vars\": [",
+        "        \"error\",",
+        "        {",
+        "          allowList: [\"NODE_ENV\"],",
+        "        },",
+        "      ],",
+        "    },",
+        "  },",
+        "]);"
+      ],
+      "mode": 420
+    },
+    {
+      "op": "create_file",
+      "path": "packages/database/package.json",
+      "content": [
+        "{",
+        [
+          "  \"name\": \"@",
+          {
+            "answer": "package_name"
+          },
+          "/database\","
+        ],
+        "  \"version\": \"0.1.0\",",
+        "  \"private\": true,",
+        "  \"scripts\": {",
+        "    \"format\": \"prisma format\",",
+        "    \"format:check\": \"prisma format --check\",",
+        "    \"lint\": \"eslint\",",
+        "    \"db:generate\": \"prisma generate\",",
+        "    \"db:migrate\": \"prisma migrate dev\",",
+        "    \"db:deploy\": \"prisma migrate deploy\",",
+        "    \"db:seed\": \"prisma db seed\",",
+        "    \"db:studio\": \"prisma studio\"",
+        "  },",
+        "  \"dependencies\": {",
+        "    \"@prisma/client\": \"^7.6.0\",",
+        "    \"bcryptjs\": \"^3.0.3\",",
+        "    \"dotenv\": \"^17.4.0\"",
+        "  },",
+        "  \"devDependencies\": {",
+        [
+          "    \"@",
+          {
+            "answer": "package_name"
+          },
+          "/eslint-config\": \"workspace:*\","
+        ],
+        [
+          "    \"@",
+          {
+            "answer": "package_name"
+          },
+          "/typescript-config\": \"workspace:*\","
+        ],
+        "    \"@types/node\": \"^25.5.2\",",
+        "    \"eslint\": \"^10.1.0\",",
+        "    \"prisma\": \"^7.6.0\",",
+        "    \"tsx\": \"^4.21.0\",",
+        "    \"typescript\": \"^6.0.2\"",
+        "  },",
+        "  \"exports\": {",
+        "    \".\": \"./src/index.ts\"",
+        "  }",
+        "}"
+      ],
+      "mode": 420
+    },
+    {
+      "op": "create_file",
+      "path": "packages/database/prisma/schema.prisma",
+      "content": [
+        "generator client {",
+        "  provider               = \"prisma-client\"",
+        "  output                 = \"../generated/prisma\"",
+        "  generatedFileExtension = \"ts\"",
+        "  importFileExtension    = \"ts\"",
+        "}",
+        "",
+        "datasource db {",
+        [
+          "  provider = \"",
+          {
+            "answer": "prisma_driver_adapter"
+          },
+          "\""
+        ],
+        "}"
+      ],
+      "mode": 420
+    },
+    {
+      "op": "create_file",
+      "path": "packages/database/prisma.config.ts",
+      "content": [
+        "import \"dotenv/config\";",
+        "import { defineConfig } from \"prisma/config\";",
+        "",
+        "export default defineConfig({",
+        "  schema: \"prisma/schema.prisma\",",
+        "  migrations: {",
+        "    path: \"prisma/migrations\",",
+        "    seed: \"tsx prisma/seed.ts\",",
+        "  },",
+        "  datasource: {",
+        "    // process.env rather than env(), which throws while DATABASE_URL is",
+        "    // empty: prisma generate needs no database.",
+        "    url: process.env.DATABASE_URL,",
+        "  },",
+        "});"
+      ],
+      "mode": 420
+    },
+    {
+      "op": "create_file",
+      "path": "packages/database/src/index.ts",
+      "content": [
+        "export * from \"../generated/prisma/client\";",
+        "export { prisma } from \"./client\";"
+      ],
+      "mode": 420
+    },
+    {
+      "op": "create_file",
+      "path": "packages/database/tsconfig.json",
+      "content": [
+        "{",
+        [
+          "  \"extends\": \"@",
+          {
+            "answer": "package_name"
+          },
+          "/typescript-config/base.json\","
+        ],
+        "  \"include\": [\"next-env.d.ts\", \"**/*.ts\", \"**/*.tsx\", \"tsup.config.ts\"],",
+        "  \"exclude\": [\"node_modules\"]",
+        "}"
+      ],
+      "mode": 420
+    }
+  ],
+  "hooks": [
+    {
+      "id": "prisma-generate",
+      "phase": "post",
+      "effect": "setup",
+      "label": "Generate the Prisma client",
+      "description": "Generates the client into packages/database/generated, which is gitignored. Idempotent; re-runs when the schema changes.",
+      "action": "pnpm db:generate",
+      "after": [
+        "pnpm-install"
+      ],
+      "before": [
+        "pnpm-format",
+        "git-commit"
+      ],
+      "inputs": [
+        "glob:packages/database/prisma/schema.prisma"
+      ]
+    }
+  ]
+}

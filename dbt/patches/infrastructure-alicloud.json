@@ -1,6 +1,6 @@
 {
   "title": "Alibaba Cloud infrastructure guide",
-  "description": "Adds the README section on the Alibaba Cloud Terraform under infrastructure/: the same credentials, activating MaxCompute before the first apply, the output that fills MAXCOMPUTE_OSS_ROLE_ARN, and the init, plan and apply recipe on local state. Its uv-lock hook writes the lock file of the Iceberg table script when the mount has DLF, before base's git-commit, since the script runs with uv run --locked and the child cannot name git-commit.",
+  "description": "Adds the README section on the Alibaba Cloud Terraform under infrastructure/: the same credentials, activating MaxCompute before the first apply, the output that fills MAXCOMPUTE_OSS_ROLE_ARN, and the init, plan and apply recipe on local state. Its uv-lock hook writes the lock file of every Python script of the mount's modules before base's git-commit, since terraform apply runs them with uv run --locked and the child cannot name git-commit.",
   "depends_on": [
     "alicloud"
   ],
@@ -46,9 +46,9 @@
       "id": "uv-lock",
       "phase": "post",
       "effect": "setup",
-      "label": "Lock the Iceberg table script's dependencies",
-      "description": "With DLF on in the mount, runs uv lock --script on infrastructure/modules/dlf-iceberg-table/iceberg_table.py, which writes iceberg_table.py.lock next to it; terraform apply runs the script with uv run --locked, which refuses to run without the lock. It does nothing while the mount has no DLF, runs before base's git-commit so the lock file is in the first commit, and again when the script changes.",
-      "action": "if [ -e infrastructure/modules/dlf-iceberg-table/iceberg_table.py ]; then uv lock --script infrastructure/modules/dlf-iceberg-table/iceberg_table.py; fi",
+      "label": "Lock the infrastructure modules' script dependencies",
+      "description": "Runs uv lock --script on every Python script under infrastructure/modules/, which writes its .py.lock file next to it; terraform apply runs each script with uv run --locked, which refuses to run without the lock. It runs before base's git-commit so the lock files are in the first commit, and again when a script changes.",
+      "action": "for script in infrastructure/modules/*/*.py; do [ -e \"$script\" ] || continue; uv lock --script \"$script\"; done",
       "after": [
         "mise-install"
       ],
@@ -56,7 +56,7 @@
         "git-commit"
       ],
       "inputs": [
-        "glob:infrastructure/modules/dlf-iceberg-table/iceberg_table.py"
+        "glob:infrastructure/modules/*/*.py"
       ]
     }
   ]

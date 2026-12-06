@@ -39,6 +39,13 @@ template_answers() {
 # Keeps every piece of the agent tooling out of git; commit_instructions follows.
 PRIVATE_ANSWERS="--answer commit_skills=false --answer commit_mcp=false --answer commit_mise=false"
 
+# Turns on every patch that writes mise configuration besides mise.toml, so the
+# commit_* proof covers .miserc.toml and .config/mise/ as well.
+SERVICE_ANSWERS="--answer use_aws=true --answer use_snowflake=true"
+
+# The Alibaba Cloud features that need MaxCompute and DLF on, all at once.
+ALIBABA_OPTIONS="--answer use_dlf_encryption=true --answer kms_instance_id=kst-hzz65f17dd7e0xxxxxxxx --answer use_external_project=true --answer use_spark=true"
+
 # Answer combinations every template that extends base must pass `weft check`
 # under. Each line is a set of --answer flags.
 check_combinations() {
@@ -46,13 +53,32 @@ check_combinations() {
     "" \
     "--answer use_linear=false --answer use_jira=true" \
     "--answer use_github=false --answer use_linear=false --answer commit_skills=false --answer commit_mise=false" \
-    "--answer use_jira=true --answer use_notion=true" \
-    "--answer use_github=false --answer use_gitlab=true --answer gitlab_mcp_url=https://gitlab.example.com/api/v4/mcp --answer use_jira=true --answer use_notion=true" \
+    "--answer use_jira=true --answer use_notion=true --answer use_aws=true --answer use_snowflake=true" \
+    "--answer use_github=false --answer use_gitlab=true --answer gitlab_mcp_url=https://gitlab.example.com/api/v4/mcp --answer use_jira=true --answer use_notion=true --answer use_aws=true --answer use_snowflake=true" \
+    "--answer use_snowflake=true" \
     "$PRIVATE_ANSWERS"
+}
+
+# The choices of a template's multichoice question, comma-separated, for an
+# --answer that turns every one of them on.
+all_choices() {
+  weft describe "$1" --json | jq -r --arg id "$2" '.questions[] | select(.id == $id) | .choices | join(",")'
+}
+
+# Every nextjs feature that adds patches, with Fumadocs rather than MDX, and
+# every shadcn/ui and AI Elements component: the only answers under which the
+# component patches meet each other and every feature at once.
+everything_on() {
+  printf '%s' "--answer use_shadcn_ui=true --answer use_shadcn_registry=true --answer use_themes=true --answer shadcn_ui_components=$(all_choices "$1" shadcn_ui_components) --answer shadcn_registries=ai-elements --answer ai_elements_components=$(all_choices "$1" ai_elements_components) --answer use_fastapi=true --answer use_prisma=true --answer use_better_auth=true --answer use_resend=true --answer use_cloudinary=true --answer use_fumadocs=true --answer use_mastra=true --answer use_typesense=true --answer use_posthog=true --answer use_cube=true --answer use_stripe=true --answer use_google_ad_manager=true"
 }
 
 # Answer combinations a template's own gates need, one set of --answer flags
 # per line. They add to base's, or replace them for a standalone template.
+# nextjs's follow the answer files the CI of the Copier template it was
+# converted from rendered, then switch everything on. A template extending
+# nextjs proves its own patches against the features they meet: the database
+# and Cloudinary for invoice-management, the pages and components for
+# shadcn-ui-registry.
 own_combinations() {
   case "$(basename "$1")" in
     terraform-datalake)
@@ -61,13 +87,18 @@ own_combinations() {
         "--answer use_dlc=true" \
         "--answer use_tencentcloud=false --answer use_alicloud=true" \
         "--answer use_tencentcloud=false --answer use_alicloud=true --answer use_maxcompute=true --answer use_dlf=true" \
+        "--answer use_tencentcloud=false --answer use_alicloud=true --answer use_dlf=true --answer use_paimon_tables=false --answer use_spark=true" \
+        "--answer use_tencentcloud=false --answer use_alicloud=true --answer use_maxcompute=true --answer use_dlf=true $ALIBABA_OPTIONS" \
         "--answer use_tencentcloud=false"
       ;;
     terraform)
       printf '%s\n' \
         "--answer use_alicloud=true" \
         "--answer use_alicloud=true --answer use_maxcompute=true --answer use_dlf=true" \
-        "$PRIVATE_ANSWERS --answer use_alicloud=true --answer use_maxcompute=true --answer use_dlf=true"
+        "--answer use_alicloud=true --answer use_maxcompute=true --answer use_dlf=true $ALIBABA_OPTIONS" \
+        "--answer use_alicloud=true --answer use_remote_state=true" \
+        "--answer use_alicloud=true --answer use_maxcompute=true --answer use_dlf=true --answer use_remote_state=true --answer use_github=false --answer use_gitlab=true" \
+        "$PRIVATE_ANSWERS --answer use_alicloud=true --answer use_maxcompute=true --answer use_dlf=true --answer use_remote_state=true"
       ;;
     dbt)
       printf '%s\n' \
@@ -77,7 +108,27 @@ own_combinations() {
         "--answer use_tencentcloud=true --answer use_infrastructure=true --answer infrastructure.use_dlc=true" \
         "--answer use_alicloud=true" \
         "--answer use_alicloud=true --answer use_infrastructure=true" \
-        "--answer use_alicloud=true --answer use_infrastructure=true --answer infrastructure.use_dlf=true"
+        "--answer use_alicloud=true --answer use_infrastructure=true --answer infrastructure.use_dlf=true" \
+        "--answer use_alicloud=true --answer use_infrastructure=true --answer infrastructure.use_dlf=true $(printf '%s' "$ALIBABA_OPTIONS" | sed 's/--answer /--answer infrastructure./g')"
+      ;;
+    nextjs)
+      printf '%s\n' \
+        "--answer use_fastapi=true --answer font_ui=nunito --answer font_text=lora --answer font_heading=besley --answer font_mono=jetbrains-mono --answer font_brand=plein" \
+        "--answer use_shadcn_ui=true --answer use_themes=true --answer default_theme=dark --answer use_mdx=true --answer use_mdx_components=true --answer use_mdx_page=true" \
+        "--answer use_prisma=true --answer use_better_auth=true --answer use_resend=true --answer use_cloudinary=true" \
+        "--answer use_prisma=true --answer prisma_driver_adapter=sqlite --answer use_better_auth=true --answer font_ui=nunito --answer font_text=newsreader --answer font_brand=tanker" \
+        "--answer use_fumadocs=true --answer use_mastra=true --answer use_typesense=true --answer use_posthog=true --answer use_cube=true --answer use_stripe=true --answer use_google_ad_manager=true" \
+        "$(everything_on "$1")"
+      ;;
+    invoice-management)
+      printf '%s\n' \
+        "--answer use_cloudinary=true --answer use_resend=true" \
+        "--answer prisma_driver_adapter=sqlite --answer use_cloudinary=true"
+      ;;
+    shadcn-ui-registry)
+      printf '%s\n' \
+        "--answer use_themes=false" \
+        "$(everything_on "$1")"
       ;;
   esac
 }

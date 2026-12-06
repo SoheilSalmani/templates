@@ -1,0 +1,83 @@
+{
+  "title": "PostgreSQL driver adapter",
+  "description": "Connects the Prisma client to PostgreSQL through the node-postgres driver adapter, with the connection string from DATABASE_URL.",
+  "depends_on": [
+    "prisma"
+  ],
+  "when": "prisma_driver_adapter == 'postgresql'",
+  "ops": [
+    {
+      "op": "modify_file",
+      "path": "packages/database/package.json",
+      "hunks": [
+        {
+          "context_before": [
+            "  },",
+            "  \"dependencies\": {"
+          ],
+          "removed": [
+            "    \"@prisma/client\": \"^7.6.0\",",
+            "    \"bcryptjs\": \"^3.0.3\",",
+            "    \"dotenv\": \"^17.4.0\""
+          ],
+          "added": [
+            "    \"@prisma/adapter-pg\": \"^7.6.0\",",
+            "    \"@prisma/client\": \"^7.6.0\",",
+            "    \"bcryptjs\": \"^3.0.3\",",
+            "    \"dotenv\": \"^17.4.0\",",
+            "    \"pg\": \"^8.20.0\""
+          ],
+          "context_after": [
+            "  },",
+            "  \"devDependencies\": {"
+          ]
+        },
+        {
+          "context_before": [
+            [
+              "    \"@",
+              {
+                "answer": "package_name"
+              },
+              "/typescript-config\": \"workspace:*\","
+            ],
+            "    \"@types/node\": \"^25.5.2\","
+          ],
+          "removed": [],
+          "added": [
+            "    \"@types/pg\": \"^8.20.0\","
+          ],
+          "context_after": [
+            "    \"eslint\": \"^10.1.0\",",
+            "    \"prisma\": \"^7.6.0\","
+          ]
+        }
+      ]
+    },
+    {
+      "op": "create_file",
+      "path": "packages/database/src/client.ts",
+      "content": [
+        "import { PrismaPg } from \"@prisma/adapter-pg\";",
+        "import { PrismaClient } from \"../generated/prisma/client\";",
+        "",
+        "const adapter = new PrismaPg({",
+        "  connectionString: process.env.DATABASE_URL,",
+        "});",
+        "",
+        "const globalForPrisma = global as unknown as {",
+        "  prisma: PrismaClient;",
+        "};",
+        "",
+        "export const prisma =",
+        "  globalForPrisma.prisma ||",
+        "  new PrismaClient({",
+        "    adapter,",
+        "  });",
+        "",
+        "if (process.env.NODE_ENV !== \"production\") globalForPrisma.prisma = prisma;"
+      ],
+      "mode": 420
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "title": "Font exports",
+  "description": "Holds packages/ui/src/fonts/next.ts, the module the root layout reads every font from; each font patch adds the line that re-exports its next/font module, in patch-name order, so any five roles can pick any fonts.",
+  "depends_on": [
+    "nextjs"
+  ],
+  "ops": [
+    {
+      "op": "create_file",
+      "path": "packages/ui/src/fonts/next.ts",
+      "omit_when_empty": [
+        "entries"
+      ],
+      "content": [
+        {
+          "slot": "entries"
+        }
+      ],
+      "mode": 420
+    }
+  ]
+}

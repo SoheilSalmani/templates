@@ -1,10 +1,10 @@
 {
   "title": "uv via mise",
-  "description": "Pins uv 0.12 in mise.toml next to Terraform, so mise install provides the uv that writes the Iceberg table script's lock file and that terraform apply runs the script with; the uv-lock hook writes the lock before base's git-commit, since uv run --locked refuses to run without it.",
+  "description": "Pins uv 0.12 in mise.toml, so that mise install provides the uv with which terraform apply runs the modules' Python scripts; the uv-lock hook writes each script's lock file before base's git-commit, since uv run --locked refuses to run without it.",
   "depends_on": [
-    "mise-terraform"
+    "terraform-docs"
   ],
-  "when": "use_dlf",
+  "when": "use_alicloud",
   "ops": [
     {
       "op": "modify_file",
@@ -12,8 +12,8 @@
       "hunks": [
         {
           "context_before": [
-            "node = \"24\"",
-            "terraform = \"1.16\""
+            "terraform = \"1.16\"",
+            "terraform-docs = \"0.24.0\""
           ],
           "removed": [],
           "added": [
@@ -29,9 +29,9 @@
       "id": "uv-lock",
       "phase": "post",
       "effect": "setup",
-      "label": "Lock the Iceberg table script's dependencies",
-      "description": "Runs uv lock --script on modules/dlf-iceberg-table/iceberg_table.py, which writes iceberg_table.py.lock next to it; terraform apply runs the script with uv run --locked, which refuses to run without the lock. It runs before base's git-commit so the lock file is in the first commit, and again when the script changes.",
-      "action": "uv lock --script modules/dlf-iceberg-table/iceberg_table.py",
+      "label": "Lock the modules' script dependencies",
+      "description": "Runs uv lock --script on every Python script under modules/, which writes its .py.lock file next to it; terraform apply runs each script with uv run --locked, which refuses to run without the lock. It runs before base's git-commit so the lock files are in the first commit, and again when a script changes.",
+      "action": "for script in modules/*/*.py; do [ -e \"$script\" ] || continue; uv lock --script \"$script\"; done",
       "after": [
         "mise-install"
       ],
@@ -39,7 +39,7 @@
         "git-commit"
       ],
       "inputs": [
-        "glob:modules/dlf-iceberg-table/iceberg_table.py"
+        "glob:modules/*/*.py"
       ]
     }
   ]

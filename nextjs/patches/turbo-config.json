@@ -1,0 +1,58 @@
+{
+  "title": "Turborepo pipeline",
+  "description": "Holds the root turbo.json; the root patch and each feature list the environment variables the build reads in the slot of the build task's env, in patch-name order, so features that each read one commute.",
+  "depends_on": [
+    "base"
+  ],
+  "ops": [
+    {
+      "op": "create_file",
+      "path": "turbo.json",
+      "omit_when_empty": [
+        "entries"
+      ],
+      "content": [
+        "{",
+        "  \"$schema\": \"https://turbo.build/schema.json\",",
+        "  \"ui\": \"tui\",",
+        "  \"agentGuidance\": false,",
+        "  \"globalEnv\": [\"NODE_ENV\"],",
+        "  \"tasks\": {",
+        "    \"build\": {",
+        "      \"dependsOn\": [\"^build\"],",
+        "      \"env\": [",
+        {
+          "slot": "entries",
+          "separator": ","
+        },
+        "      ],",
+        "      \"inputs\": [\"$TURBO_DEFAULT$\", \".env*\"],",
+        "      \"outputs\": [\".next/**\", \"!.next/cache/**\"]",
+        "    },",
+        "    \"lint\": {",
+        "      \"dependsOn\": [\"^lint\"]",
+        "    },",
+        "    \"format\": {",
+        "      \"dependsOn\": []",
+        "    },",
+        "    \"format:check\": {",
+        "      \"dependsOn\": []",
+        "    },",
+        "    \"check-types\": {",
+        "      \"dependsOn\": [\"^check-types\"]",
+        "    },",
+        "    \"dev\": {",
+        "      \"cache\": false,",
+        "      \"persistent\": true",
+        "    },",
+        "    \"test\": {",
+        "      \"passThroughEnv\": [\"PLAYWRIGHT_*\"],",
+        "      \"dependsOn\": [\"build\"]",
+        "    }",
+        "  }",
+        "}"
+      ],
+      "mode": 420
+    }
+  ]
+}

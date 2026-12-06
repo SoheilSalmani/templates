@@ -40,7 +40,7 @@
           ],
           "context_after": [
             "# Personal overrides (mise)",
-            "mise.local.toml"
+            ".miserc.local.toml"
           ]
         },
         {

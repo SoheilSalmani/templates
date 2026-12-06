@@ -1,0 +1,103 @@
+{
+  "title": "Google Ad Manager package",
+  "description": "Adds packages/ads, an empty workspace package with the shared ESLint and TypeScript configuration, reserved for Google Ad Manager ads; the integration itself is still to be written.",
+  "depends_on": [
+    "nextjs"
+  ],
+  "when": "use_google_ad_manager",
+  "ops": [
+    {
+      "op": "create_file",
+      "path": "packages/ads/eslint.config.mjs",
+      "content": [
+        [
+          "import libraryConfig from \"@",
+          {
+            "answer": "package_name"
+          },
+          "/eslint-config/library\";"
+        ],
+        "import { defineConfig } from \"eslint/config\";",
+        "",
+        "export default defineConfig([",
+        "  libraryConfig,",
+        "  {",
+        "    files: [\"**/*.ts\", \"**/*.tsx\"],",
+        "    languageOptions: {",
+        "      parserOptions: {",
+        "        project: \"./tsconfig.json\",",
+        "      },",
+        "    },",
+        "    rules: {",
+        "      \"turbo/no-undeclared-env-vars\": [",
+        "        \"error\",",
+        "        {",
+        "          allowList: [\"NODE_ENV\"],",
+        "        },",
+        "      ],",
+        "    },",
+        "  },",
+        "]);"
+      ],
+      "mode": 420
+    },
+    {
+      "op": "create_file",
+      "path": "packages/ads/package.json",
+      "content": [
+        "{",
+        [
+          "  \"name\": \"@",
+          {
+            "answer": "package_name"
+          },
+          "/ads\","
+        ],
+        "  \"version\": \"0.1.0\",",
+        "  \"private\": true,",
+        "  \"scripts\": {",
+        "    \"lint\": \"eslint\"",
+        "  },",
+        "  \"devDependencies\": {",
+        "    \"@types/node\": \"^25.5.2\",",
+        [
+          "    \"@",
+          {
+            "answer": "package_name"
+          },
+          "/eslint-config\": \"workspace:*\","
+        ],
+        [
+          "    \"@",
+          {
+            "answer": "package_name"
+          },
+          "/typescript-config\": \"workspace:*\","
+        ],
+        "    \"eslint\": \"^10.1.0\",",
+        "    \"typescript\": \"^6.0.2\"",
+        "  }",
+        "}"
+      ],
+      "mode": 420
+    },
+    {
+      "op": "create_file",
+      "path": "packages/ads/tsconfig.json",
+      "content": [
+        "{",
+        [
+          "  \"extends\": \"@",
+          {
+            "answer": "package_name"
+          },
+          "/typescript-config/base.json\","
+        ],
+        "  \"include\": [\"next-env.d.ts\", \"**/*.ts\", \"**/*.tsx\", \"tsup.config.ts\"],",
+        "  \"exclude\": [\"node_modules\"]",
+        "}"
+      ],
+      "mode": 420
+    }
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "title": "User avatars on Cloudinary",
+  "description": "Replaces the user's image URL in the Better Auth schema with avatarPublicId, the public id of an image in Cloudinary, which next-cloudinary's image component renders.",
+  "depends_on": [
+    "better-auth",
+    "cloudinary"
+  ],
+  "when": "use_better_auth and use_cloudinary",
+  "ops": [
+    {
+      "op": "modify_file",
+      "path": "packages/database/prisma/schema.prisma",
+      "hunks": [
+        {
+          "context_before": [
+            "",
+            "model User {"
+          ],
+          "removed": [
+            "  id            String    @id",
+            "  name          String",
+            "  email         String",
+            "  emailVerified Boolean   @default(false)",
+            "  image         String?",
+            "  createdAt     DateTime  @default(now())",
+            "  updatedAt     DateTime  @updatedAt",
+            "  sessions      Session[]",
+            "  accounts      Account[]"
+          ],
+          "added": [
+            "  id             String    @id",
+            "  name           String",
+            "  email          String",
+            "  emailVerified  Boolean   @default(false)",
+            "  avatarPublicId String?",
+            "  createdAt      DateTime  @default(now())",
+            "  updatedAt      DateTime  @updatedAt",
+            "  sessions       Session[]",
+            "  accounts       Account[]"
+          ],
+          "context_after": [
+            "",
+            "  @@unique([email])"
+          ]
+        }
+      ]
+    }
+  ]
+}

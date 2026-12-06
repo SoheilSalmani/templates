@@ -1,0 +1,360 @@
+{
+  "title": "Fumadocs content",
+  "description": "Adds Fumadocs to the web app: MDX content under content/docs compiled by fumadocs-mdx, which the postinstall script runs so .source exists before the first build or lint, served at /docs in the docs layout with full-text search at /api/search, its styles in the web app's globals.css, and mdxlint for the content.",
+  "depends_on": [
+    "nextjs"
+  ],
+  "when": "use_fumadocs",
+  "ops": [
+    {
+      "op": "modify_file",
+      "path": "apps/web/app/globals.css",
+      "hunks": [
+        {
+          "context_before": [
+            "@import \"tailwindcss\";",
+            [
+              "@import \"@",
+              {
+                "answer": "package_name"
+              },
+              "/ui/globals.css\";"
+            ]
+          ],
+          "removed": [],
+          "added": [
+            "@import \"fumadocs-ui/css/neutral.css\";",
+            "@import \"fumadocs-ui/css/preset.css\";"
+          ],
+          "context_after": []
+        }
+      ]
+    },
+    {
+      "op": "modify_file",
+      "path": "apps/web/next.config.ts",
+      "hunks": [
+        {
+          "context_before": [],
+          "removed": [],
+          "added": [
+            "import { createMDX } from \"fumadocs-mdx/next\";"
+          ],
+          "context_after": [
+            "import type { NextConfig } from \"next\";",
+            ""
+          ]
+        },
+        {
+          "context_before": [
+            "};",
+            ""
+          ],
+          "removed": [
+            "export default nextConfig;"
+          ],
+          "added": [
+            "const withMDX = createMDX({",
+            "  configPath: \"source.config.ts\",",
+            "});",
+            "",
+            "export default withMDX(nextConfig);"
+          ],
+          "context_after": []
+        }
+      ]
+    },
+    {
+      "op": "fill_slot",
+      "path": "apps/web/next.config.ts",
+      "slot": "entries",
+      "key": "fumadocs",
+      "lines": [
+        "  reactStrictMode: true,"
+      ]
+    },
+    {
+      "op": "modify_file",
+      "path": "apps/web/package.json",
+      "hunks": [
+        {
+          "context_before": [
+            "    \"format\": \"pnpm run eslint:fix\",",
+            "    \"lint\": \"pnpm run eslint:lint\","
+          ],
+          "removed": [],
+          "added": [
+            "    \"postinstall\": \"fumadocs-mdx\","
+          ],
+          "context_after": [
+            "    \"start\": \"next start\",",
+            "    \"screenshot\": \"screenshot / -o public/screenshots/\""
+          ]
+        },
+        {
+          "context_before": [
+            "    \"@testing-library/dom\": \"^10.4.1\",",
+            "    \"@testing-library/react\": \"^16.3.2\","
+          ],
+          "removed": [],
+          "added": [
+            "    \"@types/mdx\": \"^2.0.13\","
+          ],
+          "context_after": [
+            "    \"@types/node\": \"^25.5.2\",",
+            "    \"@types/react\": \"^19.2.14\","
+          ]
+        },
+        {
+          "context_before": [
+            "    \"concurrently\": \"^9.2.1\",",
+            "    \"eslint\": \"^10.1.0\","
+          ],
+          "removed": [],
+          "added": [
+            "    \"mdxlint\": \"^1.0.0\",",
+            "    \"remark-lint-file-extension\": \"^3.0.1\",",
+            "    \"remark-preset-lint-markdown-style-guide\": \"^6.0.1\","
+          ],
+          "context_after": [
+            "    \"tailwindcss\": \"^4.2.2\",",
+            "    \"typescript\": \"^6.0.2\","
+          ]
+        }
+      ]
+    },
+    {
+      "op": "fill_slot",
+      "path": "apps/web/package.json",
+      "slot": "entries",
+      "key": "fumadocs",
+      "lines": [
+        "    \"fumadocs-core\": \"^16.7.11\",",
+        "    \"fumadocs-mdx\": \"^14.2.11\",",
+        "    \"fumadocs-ui\": \"^16.7.11\""
+      ]
+    },
+    {
+      "op": "modify_file",
+      "path": "apps/web/tsconfig.json",
+      "hunks": [
+        {
+          "context_before": [
+            "  \"compilerOptions\": {",
+            "    \"paths\": {"
+          ],
+          "removed": [],
+          "added": [
+            "      \"collections/*\": [\"./.source/*\"],"
+          ],
+          "context_after": [
+            "      \"@/*\": [\"./*\"],",
+            [
+              "      \"@",
+              {
+                "answer": "package_name"
+              },
+              "/ui/*\": [\"../../packages/ui/src/*\"]"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "op": "create_file",
+      "path": "apps/web/.mdxlintrc.mjs",
+      "content": [
+        "import { defineConfig } from \"mdxlint\";",
+        "",
+        "export default defineConfig({",
+        "  settings: {",
+        "    bullet: \"-\",",
+        "  },",
+        "  plugins: [",
+        "    \"remark-gfm\",",
+        "    \"remark-preset-lint-markdown-style-guide\",",
+        "    [\"remark-lint-file-extension\", [\"md\", \"mdx\"]],",
+        "  ],",
+        "});"
+      ],
+      "mode": 420
+    },
+    {
+      "op": "create_file",
+      "path": "apps/web/app/api/search/route.ts",
+      "content": [
+        "import { source } from \"@/lib/docs/source\";",
+        "import { createFromSource } from \"fumadocs-core/search/server\";",
+        "",
+        "export const { GET } = createFromSource(source, {",
+        "  language: \"english\",",
+        "});"
+      ],
+      "mode": 420
+    },
+    {
+      "op": "create_file",
+      "path": "apps/web/app/docs/[[...slug]]/page.tsx",
+      "content": [
+        "import { getMDXComponents } from \"@/components/mdx\";",
+        "import { source } from \"@/lib/docs/source\";",
+        "import {",
+        "  DocsBody,",
+        "  DocsDescription,",
+        "  DocsPage,",
+        "  DocsTitle,",
+        "} from \"fumadocs-ui/layouts/docs/page\";",
+        "import { createRelativeLink } from \"fumadocs-ui/mdx\";",
+        "import type { Metadata } from \"next\";",
+        "import { notFound } from \"next/navigation\";",
+        "",
+        "export default async function Page(props: PageProps<\"/docs/[[...slug]]\">) {",
+        "  const params = await props.params;",
+        "  const page = source.getPage(params.slug);",
+        "  if (!page) notFound();",
+        "",
+        "  const MDX = page.data.body;",
+        "",
+        "  return (",
+        "    <DocsPage toc={page.data.toc} full={page.data.full}>",
+        "      <DocsTitle>{page.data.title}</DocsTitle>",
+        "      <DocsDescription>{page.data.description}</DocsDescription>",
+        "      <DocsBody>",
+        "        <MDX",
+        "          components={getMDXComponents({",
+        "            // this allows you to link to other pages with relative file paths",
+        "            a: createRelativeLink(source, page),",
+        "          })}",
+        "        />",
+        "      </DocsBody>",
+        "    </DocsPage>",
+        "  );",
+        "}",
+        "",
+        "export async function generateStaticParams() {",
+        "  return source.generateParams();",
+        "}",
+        "",
+        "export async function generateMetadata(",
+        "  props: PageProps<\"/docs/[[...slug]]\">,",
+        "): Promise<Metadata> {",
+        "  const params = await props.params;",
+        "  const page = source.getPage(params.slug);",
+        "  if (!page) notFound();",
+        "",
+        "  return {",
+        "    title: page.data.title,",
+        "    description: page.data.description,",
+        "  };",
+        "}"
+      ],
+      "mode": 420
+    },
+    {
+      "op": "create_file",
+      "path": "apps/web/app/docs/layout.tsx",
+      "content": [
+        "import { baseOptions } from \"@/lib/docs/layout.shared\";",
+        "import { source } from \"@/lib/docs/source\";",
+        "import { DocsLayout } from \"fumadocs-ui/layouts/docs\";",
+        "import { RootProvider } from \"fumadocs-ui/provider/next\";",
+        "",
+        "export default function Layout({ children }: LayoutProps<\"/docs\">) {",
+        "  return (",
+        "    <RootProvider>",
+        "      <DocsLayout tree={source.getPageTree()} {...baseOptions()}>",
+        "        {children}",
+        "      </DocsLayout>",
+        "    </RootProvider>",
+        "  );",
+        "}"
+      ],
+      "mode": 420
+    },
+    {
+      "op": "create_file",
+      "path": "apps/web/components/mdx.tsx",
+      "content": [
+        "import defaultMdxComponents from \"fumadocs-ui/mdx\";",
+        "import type { MDXComponents } from \"mdx/types\";",
+        "",
+        "export function getMDXComponents(components?: MDXComponents) {",
+        "  return {",
+        "    ...defaultMdxComponents,",
+        "    ...components,",
+        "  } satisfies MDXComponents;",
+        "}",
+        "",
+        "export const useMDXComponents = getMDXComponents;",
+        "",
+        "declare global {",
+        "  type MDXProvidedComponents = ReturnType<typeof getMDXComponents>;",
+        "}"
+      ],
+      "mode": 420
+    },
+    {
+      "op": "create_file",
+      "path": "apps/web/content/docs/index.mdx",
+      "content": [
+        "---",
+        "title: Quick Start",
+        "---",
+        "",
+        "## Introduction",
+        "",
+        [
+          {
+            "answer": "project_name"
+          },
+          " is a project generated from a template designed for web projects."
+        ]
+      ],
+      "mode": 420
+    },
+    {
+      "op": "create_file",
+      "path": "apps/web/lib/docs/layout.shared.tsx",
+      "content": [
+        "import type { BaseLayoutProps } from \"fumadocs-ui/layouts/shared\";",
+        "",
+        "export function baseOptions(): BaseLayoutProps {",
+        "  return {",
+        "    nav: {",
+        "      title: \"My App\",",
+        "    },",
+        "  };",
+        "}"
+      ],
+      "mode": 420
+    },
+    {
+      "op": "create_file",
+      "path": "apps/web/lib/docs/source.ts",
+      "content": [
+        "import { docs } from \"collections/server\";",
+        "import { loader } from \"fumadocs-core/source\";",
+        "",
+        "export const source = loader({",
+        "  baseUrl: \"/docs\",",
+        "  source: docs.toFumadocsSource(),",
+        "});"
+      ],
+      "mode": 420
+    },
+    {
+      "op": "create_file",
+      "path": "apps/web/source.config.ts",
+      "content": [
+        "import { defineConfig, defineDocs } from \"fumadocs-mdx/config\";",
+        "",
+        "export const docs = defineDocs({",
+        "  dir: \"content/docs\",",
+        "});",
+        "",
+        "export default defineConfig();"
+      ],
+      "mode": 420
+    }
+  ]
+}

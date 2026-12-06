@@ -1,0 +1,413 @@
+{
+  "title": "GitLab deployment pipeline",
+  "description": "Adds a GitLab pipeline that plans each environment's state as the account's plan user in merge requests and applies it as the apply user on the default branch, retrying commands that change nothing when a connection to Alibaba Cloud drops, with Terraform and jq pinned by checksum, and docs/pipeline.md on setting it up, adding an environment and rotating its AccessKeys.",
+  "depends_on": [
+    "remote-state"
+  ],
+  "when": "use_remote_state and use_gitlab",
+  "ops": [
+    {
+      "op": "modify_file",
+      "path": "README.md",
+      "hunks": [
+        {
+          "context_before": [
+            "",
+            "[How to deploy the data lake](docs/deployment.md) covers signing in to an account with a CLI profile, setting an account up and adding an environment."
+          ],
+          "removed": [],
+          "added": [
+            "",
+            "Merge requests plan each environment that a change affects, and the default branch applies it, as [How to deploy through the GitLab pipeline](docs/pipeline.md) describes."
+          ],
+          "context_after": []
+        }
+      ]
+    },
+    {
+      "op": "create_file",
+      "path": ".gitlab/templates.yml",
+      "content": [
+        "# How the jobs of .gitlab-ci.yml run Terraform, and the versions they pin. A job sets",
+        "# DEPLOY_ACCOUNT and DEPLOY_ENVIRONMENT, and plans or applies the state lake/<environment> in the",
+        "# account's state bucket, with the variables of",
+        "# accounts/<account>/environments/<environment>/lake.tfvars.",
+        "",
+        "# Docker Hub's Python image, which has the Python, curl and git that the jobs use; they install the",
+        "# rest.",
+        "default:",
+        "  image: python:3.12-trixie",
+        "",
+        "variables:",
+        "  # Pinned here, because the jobs do not install mise. Keep them in step with mise.toml.",
+        "  TERRAFORM_VERSION: \"1.16.6\"",
+        "  # SHA-256 of terraform_1.16.6_linux_amd64.zip, from the release's SHA256SUMS file.",
+        "  TERRAFORM_SHA256: \"38034b38d03096399a7a1264a14561a8029b2b496fd1f169452656e53968f1b7\"",
+        "  UV_VERSION: \"0.12.24\"",
+        "  JQ_VERSION: \"1.8.2\"",
+        "  # SHA-256 of jq-linux-amd64, from the release's sha256sum.txt file.",
+        "  JQ_SHA256: \"b1c22172dd303f3be49e935aa56aa48a8b7a46e0bc838b4997d3bb451495870f\"",
+        "",
+        "# Installs uv, Terraform and jq, takes the AccessKey of the job's account, and defines two",
+        "# functions: `init` initialises the root against the job's state, in the account's backend, and",
+        "# `read_only <command>` runs a command that changes nothing again when a connection dropped. The",
+        "# workflow rules of .gitlab-ci.yml choose the user, through DEPLOY_MODE, and the lock flags.",
+        ".terraform:",
+        "  variables:",
+        "    TF_IN_AUTOMATION: \"true\"",
+        "    TF_INPUT: \"false\"",
+        "    TF_PLUGIN_CACHE_DIR: \"$CI_PROJECT_DIR/.cache/terraform\"",
+        "    UV_CACHE_DIR: \"$CI_PROJECT_DIR/.cache/uv\"",
+        "  cache:",
+        "    key:",
+        "      prefix: terraform",
+        "      files:",
+        "        - .terraform.lock.hcl",
+        "    paths:",
+        "      - .cache/terraform",
+        "      - .cache/uv",
+        "  before_script:",
+        "    - pip install \"uv==${UV_VERSION}\"",
+        "    - curl --fail --silent --show-error --location --output terraform.zip \"https://releases.hashicorp.com/terraform/${TERRAFORM_VERSION}/terraform_${TERRAFORM_VERSION}_linux_amd64.zip\"",
+        "    - echo \"${TERRAFORM_SHA256}  terraform.zip\" | sha256sum --check --quiet",
+        "    - mkdir -p \"$CI_PROJECT_DIR/.bin\" \"$TF_PLUGIN_CACHE_DIR\"",
+        "    - python3 -m zipfile -e terraform.zip \"$CI_PROJECT_DIR/.bin\"",
+        "    - rm terraform.zip",
+        "    - chmod +x \"$CI_PROJECT_DIR/.bin/terraform\"",
+        "    - curl --fail --silent --show-error --location --output \"$CI_PROJECT_DIR/.bin/jq\" \"https://github.com/jqlang/jq/releases/download/jq-${JQ_VERSION}/jq-linux-amd64\"",
+        "    - echo \"${JQ_SHA256}  $CI_PROJECT_DIR/.bin/jq\" | sha256sum --check --quiet",
+        "    - chmod +x \"$CI_PROJECT_DIR/.bin/jq\"",
+        "    - export PATH=\"$CI_PROJECT_DIR/.bin:$PATH\"",
+        "    - |",
+        "      # The AccessKey of the job's account: its plan user's in a merge request and its apply user's",
+        "      # on the default branch, from the variables that docs/pipeline.md lists, such as",
+        "      # ALIBABA_CLOUD_PROD_ACCOUNT_APPLY_ACCESS_KEY_ID.",
+        "      if [ \"$DEPLOY_MODE\" = deploy ]; then user=APPLY; else user=PLAN; fi",
+        "      key=ALIBABA_CLOUD_$(echo \"$DEPLOY_ACCOUNT\" | tr '[:lower:]' '[:upper:]')_ACCOUNT_${user}_ACCESS_KEY",
+        "      export ALIBABA_CLOUD_ACCESS_KEY_ID=\"$(printenv \"${key}_ID\")\"",
+        "      export ALIBABA_CLOUD_ACCESS_KEY_SECRET=\"$(printenv \"${key}_SECRET\")\"",
+        "      : \"${ALIBABA_CLOUD_ACCESS_KEY_ID:?${key}_ID is not set}\"",
+        "    - |",
+        "      # The route from the runners to Alibaba Cloud's endpoints sometimes drops a connection, as an",
+        "      # EOF, a reset or a timeout. A command that changes nothing, such as an init or a plan, then",
+        "      # runs again, up to three times in all; any other failure stands.",
+        "      command_log=$(mktemp)",
+        "      command_status=$(mktemp)",
+        "      read_only() {",
+        "        attempt=1",
+        "        while :; do",
+        "          { \"$@\" 2>&1 && status=0 || status=$?; echo \"$status\" > \"$command_status\"; } | tee \"$command_log\"",
+        "          status=$(cat \"$command_status\")",
+        "          if [ \"$status\" -eq 0 ] || [ \"$attempt\" -ge 3 ] \\",
+        "            || ! grep -qE 'SSLEOFError|UNEXPECTED_EOF|Read timed out|RemoteDisconnected|Connection aborted|connection reset by peer|TLS handshake timeout|i/o timeout|: EOF *$' \"$command_log\"; then",
+        "            return \"$status\"",
+        "          fi",
+        "          attempt=$((attempt + 1))",
+        "          echo \"A connection to Alibaba Cloud dropped. Running the command again, attempt $attempt of 3.\"",
+        "          sleep 10",
+        "        done",
+        "      }",
+        "      init() {",
+        "        read_only terraform init -reconfigure -lockfile=readonly \\",
+        "          -backend-config=\"accounts/$DEPLOY_ACCOUNT/backend.oss.tfbackend\" -backend-config=\"prefix=lake/$DEPLOY_ENVIRONMENT\"",
+        "      }",
+        "",
+        "# Plans the job's state and saves the plan for the apply job. A state that does not exist yet is",
+        "# planned against an empty state, and nothing is written to the bucket until its first apply.",
+        ".plan:",
+        "  extends: .terraform",
+        "  script:",
+        "    - init",
+        "    - read_only terraform plan -out=lake.tfplan -var-file=\"accounts/$DEPLOY_ACCOUNT/environments/$DEPLOY_ENVIRONMENT/lake.tfvars\"",
+        "    - |",
+        "      terraform show -json lake.tfplan \\",
+        "        | jq '[.resource_changes[]?.change.actions[]] | {create: map(select(. == \"create\")) | length, update: map(select(. == \"update\")) | length, delete: map(select(. == \"delete\")) | length}' \\",
+        "        > plan.json",
+        "  artifacts:",
+        "    access: developer",
+        "    expire_in: 1 week",
+        "    paths:",
+        "      - lake.tfplan",
+        "    reports:",
+        "      terraform: plan.json",
+        "",
+        "# Applies the plan that the job's plan job saved. A plan goes stale once its state changes, so after",
+        "# a failed apply, retry the plan job, then the apply job.",
+        ".apply:",
+        "  extends: .terraform",
+        "  resource_group: terraform-$DEPLOY_ACCOUNT-$DEPLOY_ENVIRONMENT",
+        "  script:",
+        "    - init",
+        "    - terraform apply lake.tfplan"
+      ],
+      "mode": 420
+    },
+    {
+      "op": "create_file",
+      "path": ".gitlab-ci.yml",
+      "content": [
+        "# Plans each environment's Terraform state in merge requests, and applies it once the change is",
+        "# merged. docs/pipeline.md describes the pipeline, and .gitlab/templates.yml how its jobs run",
+        "# Terraform.",
+        "#",
+        "# accounts/<account>/environments/<environment>/lake.tfvars holds the variables of the state",
+        "# lake/<environment> in the account's state bucket. Each environment has a plan job and an apply",
+        "# job, named after the account and then the environment. A job runs when the change touches the",
+        "# environment's variables file, the root's Terraform or a module. A change to bootstrap/ or to an",
+        "# account's backend.oss.tfbackend or bootstrap.tfvars runs nothing: moving state and applying the",
+        "# bootstrap configuration are done by hand.",
+        "",
+        "include:",
+        "  - local: .gitlab/templates.yml",
+        "",
+        "workflow:",
+        "  rules:",
+        "    # A merge request plans as each account's plan user, whose variables are not protected. The",
+        "    # plan user reads the state and writes nothing, so it plans without the lock.",
+        "    - if: $CI_PIPELINE_SOURCE == \"merge_request_event\"",
+        "      variables:",
+        "        DEPLOY_MODE: plan",
+        "        TF_CLI_ARGS_plan: \"-lock=false\"",
+        "    # The default branch plans and applies as each account's apply user, whose variables are",
+        "    # protected, on a push or when someone runs a pipeline by hand, from the UI or the API. A job",
+        "    # waits for a lock that another pipeline's job holds, rather than fail.",
+        "    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && ($CI_PIPELINE_SOURCE == \"push\" || $CI_PIPELINE_SOURCE == \"web\" || $CI_PIPELINE_SOURCE == \"api\")",
+        "      variables:",
+        "        DEPLOY_MODE: deploy",
+        "        TF_CLI_ARGS_plan: \"-lock-timeout=10m\"",
+        "        TF_CLI_ARGS_apply: \"-lock-timeout=10m\"",
+        "",
+        "stages:",
+        [
+          "  - ",
+          {
+            "answer": "account"
+          },
+          "/",
+          {
+            "answer": "environment"
+          }
+        ],
+        "",
+        "# The files that an environment's state depends on: its variables file, the root's Terraform and",
+        "# every module. Only the file types that Terraform and the modules' scripts read are listed, so that",
+        "# editing a README plans nothing. GitLab compares a merge request with its target branch, and a",
+        "# push with the branch's previous commit; a pipeline run by hand compares with nothing, so it runs",
+        "# every job whose environment has a variables file.",
+        ".lake:",
+        "  rules:",
+        "    - &lake",
+        "      exists:",
+        "        - \"accounts/$DEPLOY_ACCOUNT/environments/$DEPLOY_ENVIRONMENT/lake.tfvars\"",
+        "      changes:",
+        "        - \"accounts/$DEPLOY_ACCOUNT/environments/$DEPLOY_ENVIRONMENT/lake.tfvars\"",
+        "        - \"*.{tf,hcl}\"",
+        "        - \"modules/**/*.{tf,py,lock,yaml}\"",
+        "",
+        "# An apply runs on the default branch only, after its plan. docs/pipeline.md shows how to add an",
+        "# environment, and how to make its apply wait for a person.",
+        [
+          {
+            "answer": "account"
+          },
+          "/",
+          {
+            "answer": "environment"
+          },
+          ":lake:plan:"
+        ],
+        "  extends: [.lake, .plan]",
+        [
+          "  stage: ",
+          {
+            "answer": "account"
+          },
+          "/",
+          {
+            "answer": "environment"
+          }
+        ],
+        "  variables:",
+        [
+          "    DEPLOY_ACCOUNT: ",
+          {
+            "answer": "account"
+          }
+        ],
+        [
+          "    DEPLOY_ENVIRONMENT: ",
+          {
+            "answer": "environment"
+          }
+        ],
+        "",
+        [
+          {
+            "answer": "account"
+          },
+          "/",
+          {
+            "answer": "environment"
+          },
+          ":lake:apply:"
+        ],
+        "  extends: [.lake, .apply]",
+        [
+          "  stage: ",
+          {
+            "answer": "account"
+          },
+          "/",
+          {
+            "answer": "environment"
+          }
+        ],
+        "  variables:",
+        [
+          "    DEPLOY_ACCOUNT: ",
+          {
+            "answer": "account"
+          }
+        ],
+        [
+          "    DEPLOY_ENVIRONMENT: ",
+          {
+            "answer": "environment"
+          }
+        ],
+        [
+          "  environment: {name: ",
+          {
+            "answer": "account"
+          },
+          "/",
+          {
+            "answer": "environment"
+          },
+          "}"
+        ],
+        [
+          "  needs: [\"",
+          {
+            "answer": "account"
+          },
+          "/",
+          {
+            "answer": "environment"
+          },
+          ":lake:plan\"]"
+        ],
+        "  rules:",
+        "    - <<: *lake",
+        "      if: $CI_PIPELINE_SOURCE != \"merge_request_event\""
+      ],
+      "mode": 420
+    },
+    {
+      "op": "create_file",
+      "path": "docs/pipeline.md",
+      "content": [
+        "# How to deploy through the GitLab pipeline",
+        "",
+        "This guide shows you how a change reaches an environment through the GitLab pipeline that [`.gitlab-ci.yml`](../.gitlab-ci.yml) defines, how to set the pipeline up for an account, and how to add an environment to it. [How to deploy the data lake](deployment.md) describes the states, the accounts and planning from your machine.",
+        "",
+        "## Change an environment",
+        "",
+        "1. On a branch, edit an environment's `lake.tfvars`, the root's Terraform or a module, and open a merge request. Editing a `README.md` deploys nothing.",
+        "2. The pipeline runs the plan job of each environment that the change affects, `<account>/<environment>:lake:plan`, as the account's plan user, without taking the state's lock. The merge request's Terraform widget counts what each plan would create, change and delete; the job's log has the plan.",
+        "3. Merge. On the default branch, the pipeline plans the same environments again and applies them as the account's apply user, in the order of the stages.",
+        "",
+        "The change is deployed when the default branch's pipeline has passed. If an apply job fails, retry its plan job, then the apply job: an apply refuses a plan whose state has changed since.",
+        "",
+        "The route from GitLab's runners to Alibaba Cloud's endpoints sometimes drops a connection, as an `EOF`, a reset or a timeout. A job then runs `terraform init` again, and a plan job `terraform plan`, up to three times in all. An apply cannot run again on its own, because its plan goes stale once it has changed anything, so retry the plan job, then the apply job.",
+        "",
+        "If a value is secret, set it as a masked CI/CD variable named `TF_VAR_<variable name>` instead of in the variables file. A protected variable reaches only the default branch's pipelines, so a merge request that needs it to plan fails.",
+        "",
+        "## Set up the pipeline for an account",
+        "",
+        "Do this once per Alibaba Cloud account, in this order.",
+        "",
+        "1. Set the account up as [Set up an account](deployment.md#set-up-an-account) describes, which creates the plan and apply users.",
+        "2. Make sure that the project's runners take untagged jobs, pull `python:3.12-trixie` from Docker Hub, and reach over HTTPS:",
+        "   - `releases.hashicorp.com`, for Terraform;",
+        "   - `registry.terraform.io`, and `github.com` with its release downloads, for the `aliyun/alicloud` provider and jq;",
+        "   - `pypi.org` and `files.pythonhosted.org`, for uv and the dependencies of the scripts that uv runs;",
+        "   - Alibaba Cloud's API endpoints under `aliyuncs.com`, for OSS, Tablestore and every service that the configuration deploys.",
+        "3. In the RAM console, under **Identities > Users**, create an AccessKey for each of the two users that the `ci_users` output of `bootstrap/` names.",
+        "4. In the GitLab project, under **Settings > CI/CD > Variables**, add the two AccessKeys, under names that carry the account's directory name under `accounts/` in upper case, `<ACCOUNT>`. Mask all four variables. Protect the apply user's, so that only pipelines of protected branches read them, and leave the plan user's unprotected, because merge request pipelines need them:",
+        "",
+        "   | Variable | Value | Protected |",
+        "   | --- | --- | --- |",
+        "   | `ALIBABA_CLOUD_<ACCOUNT>_ACCOUNT_PLAN_ACCESS_KEY_ID` | ID of the plan user's AccessKey | No |",
+        "   | `ALIBABA_CLOUD_<ACCOUNT>_ACCOUNT_PLAN_ACCESS_KEY_SECRET` | Secret of the plan user's AccessKey | No |",
+        "   | `ALIBABA_CLOUD_<ACCOUNT>_ACCOUNT_APPLY_ACCESS_KEY_ID` | ID of the apply user's AccessKey | Yes |",
+        "   | `ALIBABA_CLOUD_<ACCOUNT>_ACCOUNT_APPLY_ACCESS_KEY_SECRET` | Secret of the apply user's AccessKey | Yes |",
+        "",
+        "5. Under **Settings > Repository > Protected branches**, protect the default branch so that only maintainers can push or merge to it. Every protected branch's pipelines read the apply users' AccessKeys.",
+        "",
+        "The pipeline is ready when a merge request that changes a variables file shows its plan in the Terraform widget.",
+        "",
+        "## Add an environment to the pipeline",
+        "",
+        "1. Add the environment as [Add an environment](deployment.md#add-an-environment) describes, and create its first state from the pipeline, so that the apply user creates its MaxCompute projects and administers them.",
+        "2. In `.gitlab-ci.yml`, add a stage named `<account>/<environment>` after the stages that must deploy first, and copy the environment's two jobs with its account and name. To have a person approve each apply, give the apply job's rule `when: manual`; running a manual job takes the right to merge to its branch, which the protected default branch gives maintainers only:",
+        "",
+        "   ```yaml",
+        [
+          "   ",
+          {
+            "answer": "account"
+          },
+          "/prod:lake:apply:"
+        ],
+        "     extends: [.lake, .apply]",
+        [
+          "     stage: ",
+          {
+            "answer": "account"
+          },
+          "/prod"
+        ],
+        "     variables:",
+        [
+          "       DEPLOY_ACCOUNT: ",
+          {
+            "answer": "account"
+          }
+        ],
+        "       DEPLOY_ENVIRONMENT: prod",
+        [
+          "     environment: {name: ",
+          {
+            "answer": "account"
+          },
+          "/prod}"
+        ],
+        [
+          "     needs: [\"",
+          {
+            "answer": "account"
+          },
+          "/prod:lake:plan\"]"
+        ],
+        "     rules:",
+        "       - <<: *lake",
+        "         if: $CI_PIPELINE_SOURCE != \"merge_request_event\"",
+        "         when: manual",
+        "   ```",
+        "",
+        "## Rotate the pipeline's AccessKeys",
+        "",
+        "To replace a CI user's AccessKey without stopping the pipeline:",
+        "",
+        "1. In the RAM console, under **Identities > Users**, open the user and create a second AccessKey. A user holds at most two.",
+        "2. In the GitLab project, replace the user's two variables with the new key's ID and secret.",
+        "3. Run a pipeline that uses the key: a merge request that changes a variables file of the account for the plan user, or a pipeline on the default branch for the apply user.",
+        "4. Once that pipeline's jobs pass, disable the old AccessKey in the RAM console, then delete it.",
+        "",
+        "If a key may have leaked, delete it first, then follow these steps: the jobs that need it fail until the new key is set."
+      ],
+      "mode": 420
+    }
+  ]
+}

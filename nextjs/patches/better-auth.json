@@ -1,0 +1,503 @@
+{
+  "title": "Better Auth",
+  "description": "Adds packages/auth, Better Auth on the Prisma adapter of the database answered with GitHub sign-in and a Next.js cookie plugin, its user, session, account and verification models in the Prisma schema, and a seed with an admin user whose password is admin123456; BETTER_AUTH_SECRET comes from its answer, and the GitHub OAuth app's id and secret are left to fill in.",
+  "depends_on": [
+    "prisma"
+  ],
+  "when": "use_better_auth",
+  "ops": [
+    {
+      "op": "fill_slot",
+      "path": "apps/web/.env",
+      "slot": "entries",
+      "key": "better-auth",
+      "lines": [
+        "# Authentication secret key (Better Auth)",
+        [
+          "BETTER_AUTH_SECRET=\"",
+          {
+            "answer": "better_auth_secret_key"
+          },
+          "\""
+        ],
+        "",
+        "# App base URL (Better Auth)",
+        "BETTER_AUTH_URL=\"http://localhost:3000\"",
+        "",
+        "# OAuth app credentials (GitHub)",
+        "GITHUB_CLIENT_ID=\"\"",
+        "GITHUB_CLIENT_SECRET=\"\""
+      ]
+    },
+    {
+      "op": "fill_slot",
+      "path": "apps/web/.env.example",
+      "slot": "entries",
+      "key": "better-auth",
+      "lines": [
+        "# Authentication secret key (Better Auth)",
+        "BETTER_AUTH_SECRET=\"\"",
+        "",
+        "# App base URL (Better Auth)",
+        "BETTER_AUTH_URL=\"http://localhost:3000\"",
+        "",
+        "# OAuth app credentials (GitHub)",
+        "GITHUB_CLIENT_ID=\"\"",
+        "GITHUB_CLIENT_SECRET=\"\""
+      ]
+    },
+    {
+      "op": "fill_slot",
+      "path": "apps/web/package.json",
+      "slot": "entries",
+      "key": "better-auth",
+      "lines": [
+        [
+          "    \"@",
+          {
+            "answer": "package_name"
+          },
+          "/auth\": \"workspace:*\""
+        ]
+      ]
+    },
+    {
+      "op": "modify_file",
+      "path": "packages/database/package.json",
+      "hunks": [
+        {
+          "context_before": [
+            "  },",
+            "  \"devDependencies\": {"
+          ],
+          "removed": [],
+          "added": [
+            "    \"@better-auth/core\": \"^1.6.17\","
+          ],
+          "context_after": [
+            [
+              "    \"@",
+              {
+                "answer": "package_name"
+              },
+              "/eslint-config\": \"workspace:*\","
+            ],
+            [
+              "    \"@",
+              {
+                "answer": "package_name"
+              },
+              "/typescript-config\": \"workspace:*\","
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "op": "modify_file",
+      "path": "packages/database/prisma/schema.prisma",
+      "hunks": [
+        {
+          "context_before": [
+            [
+              "  provider = \"",
+              {
+                "answer": "prisma_driver_adapter"
+              },
+              "\""
+            ],
+            "}"
+          ],
+          "removed": [],
+          "added": [
+            "",
+            "model User {",
+            "  id            String    @id",
+            "  name          String",
+            "  email         String",
+            "  emailVerified Boolean   @default(false)",
+            "  image         String?",
+            "  createdAt     DateTime  @default(now())",
+            "  updatedAt     DateTime  @updatedAt",
+            "  sessions      Session[]",
+            "  accounts      Account[]",
+            "",
+            "  @@unique([email])",
+            "  @@map(\"user\")",
+            "}",
+            "",
+            "model Session {",
+            "  id        String   @id",
+            "  expiresAt DateTime",
+            "  token     String",
+            "  createdAt DateTime @default(now())",
+            "  updatedAt DateTime @updatedAt",
+            "  ipAddress String?",
+            "  userAgent String?",
+            "  userId    String",
+            "  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)",
+            "",
+            "  @@unique([token])",
+            "  @@index([userId])",
+            "  @@map(\"session\")",
+            "}",
+            "",
+            "model Account {",
+            "  id                    String    @id",
+            "  accountId             String",
+            "  providerId            String",
+            "  userId                String",
+            "  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)",
+            "  accessToken           String?",
+            "  refreshToken          String?",
+            "  idToken               String?",
+            "  accessTokenExpiresAt  DateTime?",
+            "  refreshTokenExpiresAt DateTime?",
+            "  scope                 String?",
+            "  password              String?",
+            "  createdAt             DateTime  @default(now())",
+            "  updatedAt             DateTime  @updatedAt",
+            "",
+            "  @@index([userId])",
+            "  @@map(\"account\")",
+            "}",
+            "",
+            "model Verification {",
+            "  id         String   @id",
+            "  identifier String",
+            "  value      String",
+            "  expiresAt  DateTime",
+            "  createdAt  DateTime @default(now())",
+            "  updatedAt  DateTime @updatedAt",
+            "",
+            "  @@index([identifier])",
+            "  @@map(\"verification\")",
+            "}"
+          ],
+          "context_after": []
+        }
+      ]
+    },
+    {
+      "op": "fill_slot",
+      "path": "turbo.json",
+      "slot": "entries",
+      "key": "better-auth",
+      "lines": [
+        "        \"BETTER_AUTH_SECRET\",",
+        "        \"BETTER_AUTH_URL\",",
+        "        \"GITHUB_CLIENT_ID\",",
+        "        \"GITHUB_CLIENT_SECRET\""
+      ]
+    },
+    {
+      "op": "create_file",
+      "path": "packages/auth/.env",
+      "content": [
+        "# Authentication secret key (Better Auth)",
+        [
+          "BETTER_AUTH_SECRET=\"",
+          {
+            "answer": "better_auth_secret_key"
+          },
+          "\""
+        ],
+        "",
+        "# App base URL (Better Auth)",
+        "BETTER_AUTH_URL=\"http://localhost:3000\"",
+        "",
+        "# OAuth app credentials (GitHub)",
+        "GITHUB_CLIENT_ID=\"\"",
+        "GITHUB_CLIENT_SECRET=\"\""
+      ],
+      "mode": 420
+    },
+    {
+      "op": "create_file",
+      "path": "packages/auth/.env.example",
+      "content": [
+        "# Authentication secret key (Better Auth)",
+        "BETTER_AUTH_SECRET=\"\"",
+        "",
+        "# App base URL (Better Auth)",
+        "BETTER_AUTH_URL=\"http://localhost:3000\"",
+        "",
+        "# OAuth app credentials (GitHub)",
+        "GITHUB_CLIENT_ID=\"\"",
+        "GITHUB_CLIENT_SECRET=\"\""
+      ],
+      "mode": 420
+    },
+    {
+      "op": "create_file",
+      "path": "packages/auth/eslint.config.mjs",
+      "content": [
+        [
+          "import libraryConfig from \"@",
+          {
+            "answer": "package_name"
+          },
+          "/eslint-config/library\";"
+        ],
+        "import { defineConfig } from \"eslint/config\";",
+        "",
+        "export default defineConfig([",
+        "  ...libraryConfig,",
+        "  {",
+        "    files: [\"**/*.ts\", \"**/*.tsx\"],",
+        "    languageOptions: {",
+        "      parserOptions: {",
+        "        project: \"./tsconfig.json\",",
+        "      },",
+        "    },",
+        "    rules: {",
+        "      \"turbo/no-undeclared-env-vars\": [",
+        "        \"error\",",
+        "        {",
+        "          allowList: [\"NODE_ENV\"],",
+        "        },",
+        "      ],",
+        "    },",
+        "  },",
+        "]);"
+      ],
+      "mode": 420
+    },
+    {
+      "op": "create_file",
+      "path": "packages/auth/package.json",
+      "content": [
+        "{",
+        [
+          "  \"name\": \"@",
+          {
+            "answer": "package_name"
+          },
+          "/auth\","
+        ],
+        "  \"version\": \"0.1.0\",",
+        "  \"private\": true,",
+        "  \"type\": \"module\",",
+        "  \"scripts\": {",
+        "    \"lint\": \"eslint\"",
+        "  },",
+        "  \"dependencies\": {",
+        [
+          "    \"@",
+          {
+            "answer": "package_name"
+          },
+          "/database\": \"workspace:*\","
+        ],
+        "    \"better-auth\": \"^1.6.10\"",
+        "  },",
+        "  \"devDependencies\": {",
+        [
+          "    \"@",
+          {
+            "answer": "package_name"
+          },
+          "/eslint-config\": \"workspace:*\","
+        ],
+        [
+          "    \"@",
+          {
+            "answer": "package_name"
+          },
+          "/typescript-config\": \"workspace:*\","
+        ],
+        "    \"@types/node\": \"^25.5.2\",",
+        "    \"eslint\": \"^10.1.0\",",
+        "    \"typescript\": \"^6.0.2\"",
+        "  },",
+        "  \"exports\": {",
+        "    \"./*\": \"./src/*.ts\"",
+        "  }",
+        "}"
+      ],
+      "mode": 420
+    },
+    {
+      "op": "create_file",
+      "path": "packages/auth/src/config.ts",
+      "content": [
+        [
+          "import { prisma } from \"@",
+          {
+            "answer": "package_name"
+          },
+          "/database\";"
+        ],
+        "import type { BetterAuthOptions } from \"better-auth\";",
+        "import { prismaAdapter } from \"better-auth/adapters/prisma\";",
+        "",
+        "if (!process.env.GITHUB_CLIENT_ID) {",
+        "  throw new Error(\"`GITHUB_CLIENT_ID` is not set\");",
+        "}",
+        "",
+        "if (!process.env.GITHUB_CLIENT_SECRET) {",
+        "  throw new Error(\"`GITHUB_CLIENT_SECRET` is not set\");",
+        "}",
+        "",
+        "export const authConfig: BetterAuthOptions = {",
+        "  database: prismaAdapter(prisma, {",
+        [
+          "    provider: \"",
+          {
+            "answer": "prisma_driver_adapter"
+          },
+          "\","
+        ],
+        "  }),",
+        "  socialProviders: {",
+        "    github: {",
+        "      clientId: process.env.GITHUB_CLIENT_ID as string,",
+        "      clientSecret: process.env.GITHUB_CLIENT_SECRET as string,",
+        "    },",
+        "  },",
+        "};"
+      ],
+      "mode": 420
+    },
+    {
+      "op": "create_file",
+      "path": "packages/auth/src/next.ts",
+      "content": [
+        [
+          "import { authConfig } from \"@",
+          {
+            "answer": "package_name"
+          },
+          "/auth/config\";"
+        ],
+        "import { type Auth, betterAuth, type BetterAuthOptions } from \"better-auth\";",
+        "import { nextCookies } from \"better-auth/next-js\";",
+        "",
+        "export const auth: Auth<BetterAuthOptions> = betterAuth({",
+        "  ...authConfig,",
+        "  plugins: [...(authConfig.plugins ?? []), nextCookies()],",
+        "});"
+      ],
+      "mode": 420
+    },
+    {
+      "op": "create_file",
+      "path": "packages/auth/tsconfig.json",
+      "content": [
+        "{",
+        [
+          "  \"extends\": \"@",
+          {
+            "answer": "package_name"
+          },
+          "/typescript-config/base.json\","
+        ],
+        "  \"include\": [\"next-env.d.ts\", \"**/*.ts\", \"**/*.tsx\", \"tsup.config.ts\"],",
+        "  \"exclude\": [\"node_modules\"]",
+        "}"
+      ],
+      "mode": 420
+    },
+    {
+      "op": "create_file",
+      "path": "packages/database/prisma/seed.ts",
+      "content": [
+        "import { generateId } from \"@better-auth/core/utils/id\";",
+        [
+          "import { prisma, Prisma } from \"@",
+          {
+            "answer": "package_name"
+          },
+          "/database\";"
+        ],
+        "",
+        "const userId = generateId();",
+        "",
+        "const users: Prisma.UserCreateInput[] = [",
+        "  {",
+        "    id: userId,",
+        "    name: \"Admin\",",
+        [
+          "    email: \"admin@",
+          {
+            "answer": "package_name"
+          },
+          ".com\","
+        ],
+        "    emailVerified: true,",
+        "    accounts: {",
+        "      create: {",
+        "        id: generateId(),",
+        "        accountId: userId,",
+        "        // Password: admin123456",
+        "        password:",
+        "          \"79db5b96864639388cb9754226e54d77:a5e8d53e8a3fb8912b5d6ccc8bd0391eaa8ad501e26710bb14f64c4ec82c98565fcedfe30da38e973d901583e08c4528dbf45dc8683eac8d79dae8942176a686\",",
+        "        providerId: \"credential\",",
+        "      },",
+        "    },",
+        "  },",
+        "];",
+        "",
+        "async function main() {",
+        "  await prisma.$transaction(async (tx) => {",
+        "    // Clear existing data",
+        "    await tx.user.deleteMany();",
+        "",
+        "    // Seed new data",
+        "    await Promise.all(",
+        "      users.map(",
+        "        async (data) =>",
+        "          await tx.user.create({ data, include: { accounts: true } }),",
+        "      ),",
+        "    );",
+        "  });",
+        "",
+        "  console.log(\"Database has been seeded.\");",
+        "}",
+        "",
+        "main()",
+        "  .then(async () => {",
+        "    await prisma.$disconnect();",
+        "  })",
+        "  .catch(async (e) => {",
+        "    console.error(e);",
+        "    await prisma.$disconnect();",
+        "    process.exit(1);",
+        "  });"
+      ],
+      "mode": 420
+    }
+  ],
+  "hooks": [
+    {
+      "id": "prisma-migrate",
+      "phase": "post",
+      "effect": "setup",
+      "label": "Create the first migration",
+      "description": "Runs prisma migrate dev --name init once, when packages/database/.env has a DATABASE_URL, so the first commit holds the migration of the schema; without one it says how to run it later.",
+      "action": "if grep -q '^DATABASE_URL=\"[^\"]' packages/database/.env; then pnpm db:migrate -- --name init; else echo 'DATABASE_URL is empty in packages/database/.env; run pnpm db:migrate -- --name init once it is set'; fi",
+      "after": [
+        "prisma-generate"
+      ],
+      "before": [
+        "pnpm-format",
+        "git-commit"
+      ]
+    },
+    {
+      "id": "prisma-seed",
+      "phase": "post",
+      "effect": "setup",
+      "label": "Seed the database",
+      "description": "Runs the seed once after the first migration, when packages/database/.env has a DATABASE_URL.",
+      "action": "if grep -q '^DATABASE_URL=\"[^\"]' packages/database/.env; then pnpm db:seed; else echo 'DATABASE_URL is empty in packages/database/.env; run pnpm db:seed after the first migration'; fi",
+      "after": [
+        "prisma-migrate"
+      ],
+      "before": [
+        "pnpm-format",
+        "git-commit"
+      ]
+    }
+  ]
+}

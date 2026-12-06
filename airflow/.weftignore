@@ -12,6 +12,8 @@ airflow_settings.yaml
 .claude/skills/
 
 # Personal overrides (mise)
+.miserc.local.toml
+mise.*.local.toml
 mise.local.toml
 
 # Dependencies (Node.js)

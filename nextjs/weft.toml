@@ -1,0 +1,372 @@
+[template]
+name = "nextjs"
+weft-version = "0.1"
+description = "A pnpm and Turborepo monorepo around a Next.js 16 app in apps/web: React 19, Tailwind CSS 4, shared ESLint and TypeScript configurations, a ui package with the fonts and design tokens, Playwright end-to-end tests, Prettier, and optionally shadcn/ui with any of its components and AI Elements, light and dark themes, a shadcn/ui registry, Prisma on PostgreSQL or SQLite, Better Auth, Resend, Cloudinary, Fumadocs or MDX, Mastra, a FastAPI backend in apps/api, and the creation of the GitHub repository and the Vercel project. Ships the house editor, git, mise, Paseo, agent-instruction, skill and MCP configuration."
+extends = "../base"
+
+[[question]]
+id = "package_name"
+kind = "string"
+computed = true
+description = "npm scope of every workspace package (@<package_name>/web, @<package_name>/ui) and the root package name, slugified from the project name."
+default = "'-'.join(''.join([c if c.isalnum() else ' ' for c in project_name.lower().elems()]).split())"
+
+[[question]]
+id = "use_fastapi"
+kind = "bool"
+prompt = "Add a FastAPI backend?"
+description = "Adds apps/api, a FastAPI service on uv-managed Python with ruff, run by turbo dev next to the web app, which proxies /api/* to it in development."
+default = "False"
+
+[[question]]
+id = "use_shadcn_ui"
+kind = "bool"
+prompt = "Use shadcn/ui?"
+description = "Adds the shadcn/ui configuration of the web app and the ui package, whose primitives the components below install into, with every npm dependency they need."
+default = "False"
+
+[[question]]
+id = "shadcn_ui_base_color"
+kind = "choice"
+choices = ["neutral", "gray", "zinc", "stone", "slate"]
+prompt = "shadcn/ui base color"
+description = "The baseColor in both components.json files, which the shadcn CLI reads when it adds theme-dependent items later."
+default = "'neutral'"
+when = "use_shadcn_ui"
+
+[[question]]
+id = "shadcn_ui_components"
+kind = "multichoice"
+choices = ["accordion", "alert-dialog", "alert", "aspect-ratio", "avatar", "badge", "breadcrumb", "button-group", "button", "calendar", "card", "carousel", "chart", "checkbox", "collapsible", "command", "context-menu", "dialog", "drawer", "dropdown-menu", "empty", "field", "form", "hover-card", "input-group", "input-otp", "input", "item", "kbd", "label", "menubar", "native-select", "navigation-menu", "pagination", "popover", "progress", "radio-group", "resizable", "scroll-area", "select", "separator", "sheet", "sidebar", "skeleton", "slider", "sonner", "spinner", "switch", "table", "tabs", "textarea", "toggle-group", "toggle", "tooltip"]
+prompt = "shadcn/ui components"
+description = "The shadcn/ui components to install in packages/ui/src/primitives, as @<package_name>/ui/primitives/<name>. Components they build on come with them."
+example = "button, card, dialog"
+default = "[]"
+when = "use_shadcn_ui"
+
+[[question]]
+id = "shadcn_registries"
+kind = "multichoice"
+choices = ["ai-elements"]
+prompt = "shadcn/ui registries"
+description = "Third-party shadcn/ui registries to install components from: ai-elements is Vercel's AI Elements, for chat and agent interfaces on the AI SDK."
+default = "[]"
+when = "use_shadcn_ui"
+
+[[question]]
+id = "ai_elements_components"
+kind = "multichoice"
+choices = ["agent", "artifact", "attachments", "audio-player", "canvas", "chain-of-thought", "checkpoint", "code-block", "commit", "confirmation", "connection", "context", "controls", "conversation", "edge", "environment-variables", "file-tree", "image", "inline-citation", "jsx-preview", "message", "mic-selector", "model-selector", "node", "package-info", "panel", "persona", "plan", "prompt-input", "queue", "reasoning", "sandbox", "schema-display", "shimmer", "snippet", "sources", "speech-input", "stack-trace", "suggestion", "task", "terminal", "test-results", "tool", "toolbar", "transcription", "voice-selector", "web-preview"]
+prompt = "AI Elements components"
+description = "The AI Elements components to install in apps/web/components/ai-elements. The AI Elements and shadcn/ui components they build on come with them."
+example = "conversation, message, prompt-input"
+default = "[]"
+when = "'ai-elements' in shadcn_registries"
+
+[[question]]
+id = "use_shadcn_registry"
+kind = "bool"
+prompt = "Publish a shadcn/ui registry of your own components?"
+description = "Adds a registry.json to the ui package, built by shadcn build into packages/ui/registry, served by the web app at /registry/<name>.json with an Open in v0 button."
+default = "False"
+when = "use_shadcn_ui"
+
+[[question]]
+id = "use_themes"
+kind = "bool"
+prompt = "Switch between light and dark themes?"
+description = "Wraps the web app in next-themes, which sets the dark class the design tokens already style."
+default = "False"
+when = "use_shadcn_ui"
+
+[[question]]
+id = "default_theme"
+kind = "choice"
+choices = ["light", "dark", "system"]
+prompt = "Default theme"
+description = "The theme next-themes starts with; system follows the operating system."
+default = "'system'"
+when = "use_themes"
+
+[[question]]
+id = "use_resend"
+kind = "bool"
+prompt = "Send email with Resend?"
+description = "Adds packages/email, React Email templates sent through Resend, and RESEND_API_KEY to the web app's environment."
+default = "False"
+
+[[question]]
+id = "resend_api_key"
+kind = "secret"
+source = "cmd:printf '%s' \"${RESEND_API_KEY:-}\""
+prompt = "Resend API key"
+description = "Written to the gitignored .env files as RESEND_API_KEY, read from the RESEND_API_KEY environment variable when it is set and left empty otherwise."
+when = "use_resend"
+
+[[question]]
+id = "use_prisma"
+kind = "bool"
+prompt = "Use Prisma as the ORM?"
+description = "Adds packages/database, a Prisma 7 client on a driver adapter, its db:* scripts and Turborepo tasks, and DATABASE_URL to the web app's environment."
+default = "False"
+
+[[question]]
+id = "prisma_driver_adapter"
+kind = "choice"
+choices = ["postgresql", "sqlite"]
+prompt = "Database"
+description = "The database Prisma connects to through its driver adapter: node-postgres for postgresql, better-sqlite3 for sqlite."
+default = "'postgresql'"
+when = "use_prisma"
+
+[[question]]
+id = "prisma_database_url"
+kind = "secret"
+source = "cmd:printf '%s' \"${DATABASE_URL:-}\""
+prompt = "Database URL"
+description = "Written to the gitignored .env files as DATABASE_URL, read from the DATABASE_URL environment variable when it is set and left empty otherwise; for sqlite, file:../../databases/dev.db puts the database at the repository root."
+when = "use_prisma"
+
+[[question]]
+id = "use_better_auth"
+kind = "bool"
+prompt = "Add authentication with Better Auth?"
+description = "Adds packages/auth, Better Auth on the Prisma adapter with GitHub sign-in, its user, session, account and verification models, and a seed with an admin user."
+default = "False"
+when = "use_prisma"
+
+[[question]]
+id = "better_auth_secret_key"
+kind = "secret"
+source = "cmd:printf '%s' \"${BETTER_AUTH_SECRET:-}\""
+prompt = "Better Auth secret"
+description = "Written to the gitignored .env files as BETTER_AUTH_SECRET, read from the BETTER_AUTH_SECRET environment variable when it is set and left empty otherwise."
+when = "use_better_auth"
+
+[[question]]
+id = "use_typesense"
+kind = "bool"
+prompt = "Reserve a search package for Typesense?"
+description = "Adds packages/search, an empty workspace package with its lint and TypeScript configuration, where a Typesense integration goes."
+default = "False"
+
+[[question]]
+id = "use_cloudinary"
+kind = "bool"
+prompt = "Manage media with Cloudinary?"
+description = "Adds packages/media, the Cloudinary SDKs for Node and Next.js with a media:seed script that uploads sample avatars, and NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME to the web app's environment."
+default = "False"
+
+[[question]]
+id = "cloudinary_cloud_name"
+kind = "string"
+prompt = "Cloudinary cloud name"
+description = "Becomes NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME in the web app's .env, which next-cloudinary builds image URLs from; empty leaves it to fill in."
+example = "demo-cloud"
+default = "''"
+when = "use_cloudinary"
+
+[[question]]
+id = "cloudinary_url"
+kind = "secret"
+source = "cmd:printf '%s' \"${CLOUDINARY_URL:-}\""
+prompt = "Cloudinary URL"
+description = "Written to packages/media/.env as CLOUDINARY_URL (cloudinary://<api_key>:<api_secret>@<cloud_name>), read from the CLOUDINARY_URL environment variable when it is set and left empty otherwise."
+when = "use_cloudinary"
+
+[[question]]
+id = "use_fumadocs"
+kind = "bool"
+prompt = "Add docs and content with Fumadocs?"
+description = "Adds Fumadocs to the web app: MDX content under content/docs served at /docs with search, and mdxlint for the content."
+default = "False"
+
+[[question]]
+id = "use_mdx"
+kind = "bool"
+prompt = "Write pages in MDX?"
+description = "Adds @next/mdx with GitHub-flavoured Markdown, so app routes can be page.mdx files, and mdxlint for them. Asked when Fumadocs is off, which brings its own MDX."
+default = "False"
+when = "not use_fumadocs"
+
+[[question]]
+id = "use_mdx_components"
+kind = "bool"
+prompt = "Style MDX with shadcn/ui typography components?"
+description = "Maps MDX headings, paragraphs, lists, quotes, links and tables to typography primitives in the ui package and the shadcn/ui Table. Asked when MDX and shadcn/ui are on."
+default = "False"
+when = "use_mdx and use_shadcn_ui"
+
+[[question]]
+id = "use_mdx_page"
+kind = "bool"
+prompt = "Add an example MDX page at /mdx-page?"
+description = "Adds a page.mdx at /mdx-page that shows every typography component."
+default = "False"
+when = "use_mdx_components"
+
+[[question]]
+id = "use_mastra"
+kind = "bool"
+prompt = "Build AI agents with Mastra?"
+description = "Adds packages/ai, a Mastra project with an example weather agent, tool and workflow, run by turbo dev as Mastra Studio. Mastra's Agent Skill comes with `mastra` in `stack_skills`, which also turns this on by default."
+default = "'mastra' in stack_skills"
+
+[[question]]
+id = "openai_api_key"
+kind = "secret"
+source = "cmd:printf '%s' \"${OPENAI_API_KEY:-}\""
+prompt = "OpenAI API key"
+description = "Written to packages/ai/.env as OPENAI_API_KEY, which the example agent's model reads, from the OPENAI_API_KEY environment variable when it is set and left empty otherwise."
+when = "use_mastra"
+
+[[question]]
+id = "use_posthog"
+kind = "bool"
+prompt = "Reserve a tracking package for PostHog?"
+description = "Adds packages/tracking, an empty workspace package with its lint and TypeScript configuration, where a PostHog integration goes."
+default = "False"
+
+[[question]]
+id = "use_cube"
+kind = "bool"
+prompt = "Reserve a metrics package for Cube?"
+description = "Adds packages/metrics, an empty workspace package with its lint and TypeScript configuration, where a Cube semantic layer integration goes."
+default = "False"
+
+[[question]]
+id = "use_stripe"
+kind = "bool"
+prompt = "Reserve a billing package for Stripe?"
+description = "Adds packages/billing, an empty workspace package with its lint and TypeScript configuration, where a Stripe integration goes."
+default = "False"
+
+[[question]]
+id = "use_google_ad_manager"
+kind = "bool"
+prompt = "Reserve an ads package for Google Ad Manager?"
+description = "Adds packages/ads, an empty workspace package with its lint and TypeScript configuration, where a Google Ad Manager integration goes."
+default = "False"
+
+[[question]]
+id = "font_ui"
+kind = "choice"
+choices = ["figtree", "nunito"]
+prompt = "UI font"
+description = "The font of controls and navigation, the Tailwind font-ui utility."
+default = "'figtree'"
+
+[[question]]
+id = "font_text"
+kind = "choice"
+choices = ["figtree", "lora", "newsreader", "nunito"]
+prompt = "Body text font"
+description = "The font of paragraphs and long text, the Tailwind font-text utility; defaults to the UI font."
+default = "font_ui"
+
+[[question]]
+id = "font_heading"
+kind = "choice"
+choices = ["alpino", "besley"]
+prompt = "Heading font"
+description = "The font of headings, the Tailwind font-heading utility."
+default = "'alpino'"
+
+[[question]]
+id = "font_mono"
+kind = "choice"
+choices = ["inconsolata", "jetbrains-mono"]
+prompt = "Monospace font"
+description = "The font of code, the Tailwind font-mono utility."
+default = "'inconsolata'"
+
+[[question]]
+id = "font_brand"
+kind = "choice"
+choices = ["alpino", "besley", "plein", "tanker"]
+prompt = "Brand font"
+description = "The font of the logo and brand marks, the Tailwind font-brand utility; defaults to the heading font."
+default = "font_heading"
+
+[[question]]
+id = "deploy_to_github"
+kind = "bool"
+prompt = "Create a private GitHub repository and push the scaffold?"
+description = "After the first commit, gh repo create makes a private repository, adds it as origin and pushes; gh must be logged in."
+default = "False"
+
+[[question]]
+id = "github_owner"
+kind = "string"
+prompt = "GitHub repository owner"
+description = "The user or organisation the repository is created under."
+example = "SoheilSalmani"
+default = "'SoheilSalmani'"
+when = "deploy_to_github"
+
+# Named to sort after package_name: abstraction gives a value two answers
+# share to the first id in order, and this one defaults to package_name.
+[[question]]
+id = "repository_name"
+kind = "string"
+prompt = "GitHub repository name"
+description = "The name of the repository to create; defaults to the package name."
+example = "demo-service"
+default = "package_name"
+when = "deploy_to_github"
+
+[[question]]
+id = "deploy_to_vercel"
+kind = "bool"
+prompt = "Deploy the web app to Vercel?"
+description = "After the push, creates a Vercel project for apps/web linked to the GitHub repository and starts a production deployment, with the token exported as VERCEL_TOKEN. Asked when the repository is created."
+default = "False"
+when = "deploy_to_github"
+
+[[question]]
+id = "configure_domain"
+kind = "bool"
+prompt = "Point a domain at the Vercel project?"
+description = "Adds the domain to the Vercel project and, at a registrar weft knows, points its nameservers at Vercel."
+default = "False"
+when = "deploy_to_vercel"
+
+[[question]]
+id = "domain_provider"
+kind = "choice"
+choices = ["namecheap"]
+prompt = "Domain registrar"
+description = "The registrar whose nameservers are set to Vercel's, through its CLI and the API credentials it reads from the environment."
+default = "'namecheap'"
+when = "configure_domain"
+
+[[question]]
+id = "domain_name"
+kind = "string"
+prompt = "Domain"
+description = "The domain or subdomain the web app is served at; also the homepage of the shadcn/ui registry, which uses example.com without it."
+example = "app.example.com"
+default = "''"
+when = "configure_domain"
+
+[[question]]
+id = "ai_elements_resolved"
+kind = "multichoice"
+computed = true
+choices = ["agent", "artifact", "attachments", "audio-player", "canvas", "chain-of-thought", "checkpoint", "code-block", "commit", "confirmation", "connection", "context", "controls", "conversation", "edge", "environment-variables", "file-tree", "image", "inline-citation", "jsx-preview", "message", "mic-selector", "model-selector", "node", "package-info", "panel", "persona", "plan", "prompt-input", "queue", "reasoning", "sandbox", "schema-display", "shimmer", "snippet", "sources", "speech-input", "stack-trace", "suggestion", "task", "terminal", "test-results", "tool", "toolbar", "transcription", "voice-selector", "web-preview"]
+description = "The AI Elements components to install: the ones selected and every AI Elements component they build on."
+default = "[a for a in ['agent', 'artifact', 'attachments', 'audio-player', 'canvas', 'chain-of-thought', 'checkpoint', 'code-block', 'commit', 'confirmation', 'connection', 'context', 'controls', 'conversation', 'edge', 'environment-variables', 'file-tree', 'image', 'inline-citation', 'jsx-preview', 'message', 'mic-selector', 'model-selector', 'node', 'package-info', 'panel', 'persona', 'plan', 'prompt-input', 'queue', 'reasoning', 'sandbox', 'schema-display', 'shimmer', 'snippet', 'sources', 'speech-input', 'stack-trace', 'suggestion', 'task', 'terminal', 'test-results', 'tool', 'toolbar', 'transcription', 'voice-selector', 'web-preview'] if a in ai_elements_components or any([a in {'agent': ['code-block'], 'plan': ['shimmer'], 'reasoning': ['shimmer'], 'sandbox': ['code-block', 'tool'], 'tool': ['code-block']}.get(s, []) for s in ai_elements_components])]"
+
+[[question]]
+id = "shadcn_ui_resolved"
+kind = "multichoice"
+computed = true
+choices = ["accordion", "alert-dialog", "alert", "aspect-ratio", "avatar", "badge", "breadcrumb", "button-group", "button", "calendar", "card", "carousel", "chart", "checkbox", "collapsible", "command", "context-menu", "dialog", "drawer", "dropdown-menu", "empty", "field", "form", "hover-card", "input-group", "input-otp", "input", "item", "kbd", "label", "menubar", "native-select", "navigation-menu", "pagination", "popover", "progress", "radio-group", "resizable", "scroll-area", "select", "separator", "sheet", "sidebar", "skeleton", "slider", "sonner", "spinner", "switch", "table", "tabs", "textarea", "toggle-group", "toggle", "tooltip"]
+description = "The shadcn/ui components to install: the ones selected, every component they or the selected AI Elements build on, Table for the MDX typography and Button for the registry's Open in v0 button."
+default = "[c for c in ['accordion', 'alert-dialog', 'alert', 'aspect-ratio', 'avatar', 'badge', 'breadcrumb', 'button-group', 'button', 'calendar', 'card', 'carousel', 'chart', 'checkbox', 'collapsible', 'command', 'context-menu', 'dialog', 'drawer', 'dropdown-menu', 'empty', 'field', 'form', 'hover-card', 'input-group', 'input-otp', 'input', 'item', 'kbd', 'label', 'menubar', 'native-select', 'navigation-menu', 'pagination', 'popover', 'progress', 'radio-group', 'resizable', 'scroll-area', 'select', 'separator', 'sheet', 'sidebar', 'skeleton', 'slider', 'sonner', 'spinner', 'switch', 'table', 'tabs', 'textarea', 'toggle-group', 'toggle', 'tooltip'] if c in shadcn_ui_components or any([c in {'alert-dialog': ['button'], 'button-group': ['button', 'separator'], 'calendar': ['button'], 'carousel': ['button'], 'chart': ['card'], 'command': ['dialog'], 'field': ['label', 'separator'], 'form': ['button', 'label'], 'input-group': ['button', 'input', 'textarea'], 'item': ['separator'], 'pagination': ['button'], 'sidebar': ['button', 'input', 'separator', 'sheet', 'skeleton', 'tooltip'], 'toggle-group': ['toggle']}.get(s, []) for s in shadcn_ui_components]) or any([c in {'agent': ['accordion', 'badge', 'button', 'select'], 'artifact': ['button', 'tooltip'], 'attachments': ['button', 'hover-card'], 'audio-player': ['button', 'button-group', 'separator'], 'chain-of-thought': ['badge', 'collapsible'], 'checkpoint': ['button', 'separator', 'tooltip'], 'code-block': ['button', 'select'], 'commit': ['avatar', 'button', 'collapsible'], 'confirmation': ['alert', 'button'], 'context': ['button', 'hover-card', 'progress'], 'conversation': ['button'], 'environment-variables': ['badge', 'button', 'switch'], 'file-tree': ['collapsible'], 'inline-citation': ['badge', 'button', 'carousel', 'hover-card'], 'message': ['button', 'button-group', 'separator', 'tooltip'], 'mic-selector': ['button', 'command', 'dialog', 'popover'], 'model-selector': ['command', 'dialog'], 'node': ['card'], 'package-info': ['badge'], 'plan': ['button', 'card', 'collapsible'], 'prompt-input': ['button', 'command', 'dialog', 'dropdown-menu', 'hover-card', 'input', 'input-group', 'select', 'spinner', 'textarea', 'tooltip'], 'queue': ['button', 'collapsible', 'scroll-area'], 'reasoning': ['collapsible'], 'sandbox': ['badge', 'button', 'collapsible', 'select', 'tabs'], 'schema-display': ['badge', 'collapsible'], 'snippet': ['button', 'input', 'input-group', 'textarea'], 'sources': ['collapsible'], 'speech-input': ['button', 'spinner'], 'stack-trace': ['button', 'collapsible'], 'suggestion': ['button', 'scroll-area'], 'task': ['collapsible'], 'terminal': ['button'], 'test-results': ['badge', 'collapsible'], 'tool': ['badge', 'button', 'collapsible', 'select'], 'voice-selector': ['button', 'command', 'dialog', 'spinner'], 'web-preview': ['button', 'collapsible', 'input', 'tooltip']}.get(a, []) for a in ai_elements_components]) or (c == 'table' and use_mdx_components) or (c == 'button' and use_shadcn_registry)]"
+
+[refine.project_name]
+description = "Human-facing name; becomes the README title and, slugified, the npm scope of every workspace package."
+
+[refine.stack_skills]
+choices = ["mastra"]

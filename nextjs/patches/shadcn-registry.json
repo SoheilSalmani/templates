@@ -1,0 +1,277 @@
+{
+  "title": "shadcn/ui registry",
+  "description": "Adds a registry.json to the ui package, starting with its utils, built by shadcn build into packages/ui/registry with a registry:build script and Turborepo task, a route that serves each item at /registry/<name>.json with the ui package's imports rewritten for consumers, and an Open in v0 button; the homepage is the domain answered, else example.com.",
+  "depends_on": [
+    "shadcn-ui",
+    "shadcn-button"
+  ],
+  "when": "use_shadcn_registry",
+  "ops": [
+    {
+      "op": "modify_file",
+      "path": "package.json",
+      "hunks": [
+        {
+          "context_before": [
+            "  \"scripts\": {",
+            "    \"build\": \"turbo build\","
+          ],
+          "removed": [],
+          "added": [
+            "    \"registry:build\": \"turbo registry:build\","
+          ],
+          "context_after": [
+            "    \"dev\": \"turbo dev\",",
+            "    \"lint\": \"turbo lint\","
+          ]
+        }
+      ]
+    },
+    {
+      "op": "modify_file",
+      "path": "packages/ui/package.json",
+      "hunks": [
+        {
+          "context_before": [
+            "  \"private\": true,",
+            "  \"scripts\": {"
+          ],
+          "removed": [],
+          "added": [
+            "    \"registry:build\": \"shadcn build --output registry/\","
+          ],
+          "context_after": [
+            "    \"lint\": \"eslint\",",
+            "    \"format\": \"eslint --fix\""
+          ]
+        },
+        {
+          "context_before": [
+            [
+              "    \"@",
+              {
+                "answer": "package_name"
+              },
+              "/typescript-config\": \"workspace:*\","
+            ],
+            "    \"eslint\": \"^10.1.0\","
+          ],
+          "removed": [
+            "    \"tailwindcss\": \"^4.2.2\",",
+            "    \"typescript\": \"^6.0.2\"",
+            "  },",
+            "  \"exports\": {"
+          ],
+          "added": [
+            "    \"shadcn\": \"^4.1.0\",",
+            "    \"tailwindcss\": \"^4.2.2\",",
+            "    \"typescript\": \"^6.0.2\"",
+            "  },",
+            "  \"exports\": {",
+            "    \"./registry/*\": \"./registry/*\","
+          ],
+          "context_after": [
+            "    \"./blocks/*\": \"./src/blocks/*.tsx\",",
+            "    \"./components/*\": \"./src/components/*.tsx\","
+          ]
+        }
+      ]
+    },
+    {
+      "op": "modify_file",
+      "path": "turbo.json",
+      "hunks": [
+        {
+          "context_before": [
+            "      \"dependsOn\": []",
+            "    },"
+          ],
+          "removed": [],
+          "added": [
+            "    \"registry:build\": {",
+            "      \"dependsOn\": [\"^registry:build\"]",
+            "    },"
+          ],
+          "context_after": [
+            "    \"check-types\": {",
+            "      \"dependsOn\": [\"^check-types\"]"
+          ]
+        }
+      ]
+    },
+    {
+      "op": "create_file",
+      "path": "apps/web/app/registry/[filename]/route.ts",
+      "content": [
+        "import type { NextRequest } from \"next/server\";",
+        "",
+        "function rewriteImportPaths<T>(obj: T): T {",
+        "  if (typeof obj === \"string\") {",
+        [
+          "    return obj.replace(/@",
+          {
+            "answer": "package_name"
+          },
+          "\\/ui/g, \"@/registry\") as T;"
+        ],
+        "  }",
+        "",
+        "  if (Array.isArray(obj)) {",
+        "    return obj.map(rewriteImportPaths) as T;",
+        "  }",
+        "",
+        "  if (typeof obj === \"object\" && obj !== null) {",
+        "    return Object.fromEntries(",
+        "      Object.entries(obj).map(([key, value]) => [",
+        "        key,",
+        "        rewriteImportPaths(value),",
+        "      ]),",
+        "    ) as T;",
+        "  }",
+        "",
+        "  return obj;",
+        "}",
+        "",
+        "export async function GET(",
+        "  _req: NextRequest,",
+        "  ctx: RouteContext<\"/registry/[filename]\">,",
+        ") {",
+        "  const { filename } = await ctx.params;",
+        "  const content = (",
+        [
+          "    await import(`@",
+          {
+            "answer": "package_name"
+          },
+          "/ui/registry/${filename}`, {"
+        ],
+        "      with: { type: \"json\" },",
+        "    })",
+        "  ).default;",
+        "  return Response.json(rewriteImportPaths(content));",
+        "}"
+      ],
+      "mode": 420
+    },
+    {
+      "op": "create_file",
+      "path": "apps/web/components/open-in-v0-button.tsx",
+      "content": [
+        [
+          "import { cn } from \"@",
+          {
+            "answer": "package_name"
+          },
+          "/ui/lib/utils\";"
+        ],
+        [
+          "import { Button } from \"@",
+          {
+            "answer": "package_name"
+          },
+          "/ui/primitives/button\";"
+        ],
+        "",
+        "export function OpenInV0Button({",
+        "  name,",
+        "  className,",
+        "}: { name: string } & React.ComponentProps<typeof Button>) {",
+        "  return (",
+        "    <Button",
+        "      aria-label=\"Open in v0\"",
+        "      size=\"sm\"",
+        "      className={cn(",
+        "        \"shadow-none bg-black text-white hover:bg-black hover:text-white dark:bg-white dark:text-black\",",
+        "        className,",
+        "      )}",
+        "      asChild",
+        "    >",
+        "      <a",
+        "        href={`https://v0.dev/chat/api/open?url=${process.env.NEXT_PUBLIC_BASE_URL}/r/${name}.json`}",
+        "        target=\"_blank\"",
+        "        rel=\"noreferrer\"",
+        "      >",
+        "        Open in{\" \"}",
+        "        <svg",
+        "          viewBox=\"0 0 40 20\"",
+        "          fill=\"none\"",
+        "          xmlns=\"http://www.w3.org/2000/svg\"",
+        "          className=\"h-5 w-5 text-current\"",
+        "        >",
+        "          <path",
+        "            d=\"M23.3919 0H32.9188C36.7819 0 39.9136 3.13165 39.9136 6.99475V16.0805H36.0006V6.99475C36.0006 6.90167 35.9969 6.80925 35.9898 6.71766L26.4628 16.079C26.4949 16.08 26.5272 16.0805 26.5595 16.0805H36.0006V19.7762H26.5595C22.6964 19.7762 19.4788 16.6139 19.4788 12.7508V3.68923H23.3919V12.7508C23.3919 12.9253 23.4054 13.0977 23.4316 13.2668L33.1682 3.6995C33.0861 3.6927 33.003 3.68923 32.9188 3.68923H23.3919V0Z\"",
+        "            fill=\"currentColor\"",
+        "          ></path>",
+        "          <path",
+        "            d=\"M13.7688 19.0956L0 3.68759H5.53933L13.6231 12.7337V3.68759H17.7535V17.5746C17.7535 19.6705 15.1654 20.6584 13.7688 19.0956Z\"",
+        "            fill=\"currentColor\"",
+        "          ></path>",
+        "        </svg>",
+        "      </a>",
+        "    </Button>",
+        "  );",
+        "}"
+      ],
+      "mode": 420
+    },
+    {
+      "op": "create_file",
+      "path": "packages/ui/registry.json",
+      "content": [
+        "{",
+        "  \"$schema\": \"https://ui.shadcn.com/schema/registry.json\",",
+        [
+          "  \"name\": \"",
+          {
+            "answer": "package_name"
+          },
+          "\","
+        ],
+        [
+          "  \"homepage\": \"https://",
+          {
+            "expr": "domain_name or 'example.com'"
+          },
+          "/\","
+        ],
+        "  \"items\": [",
+        "    {",
+        "      \"name\": \"utils\",",
+        "      \"type\": \"registry:lib\",",
+        "      \"title\": \"Utility functions\",",
+        "      \"description\": \"A collection of utility functions.\",",
+        "      \"dependencies\": [\"clsx\", \"tailwind-merge\"],",
+        "      \"files\": [",
+        "        {",
+        "          \"path\": \"src/lib/utils.ts\",",
+        "          \"type\": \"registry:lib\"",
+        "        }",
+        "      ]",
+        "    }",
+        "  ]",
+        "}"
+      ],
+      "mode": 420
+    }
+  ],
+  "hooks": [
+    {
+      "id": "registry-build",
+      "phase": "post",
+      "effect": "setup",
+      "label": "Build the shadcn/ui registry",
+      "description": "Builds the registry items into packages/ui/registry, which the registry route serves and the first commit holds. Idempotent; re-runs when registry.json changes.",
+      "action": "pnpm registry:build",
+      "after": [
+        "pnpm-install"
+      ],
+      "before": [
+        "pnpm-format",
+        "git-commit"
+      ],
+      "inputs": [
+        "glob:packages/ui/registry.json"
+      ]
+    }
+  ]
+}
