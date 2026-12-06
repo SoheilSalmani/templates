@@ -1,6 +1,6 @@
 {
   "title": "Scorecards against criteria",
-  "description": "Adds <Criteria>, <Score>, <Assessment> with a <Verdict> card per product, <Recap>, and <Summary>, each edition's total beside facts such as its price: products and their editions marked out of 3 on numbered criteria and drawn as dots, so a mark reads without colour. The marks live in src/scorecard.tsx, a typed data file apart from the components, so template updates leave a talk's data alone and a mark or fact left out is a type error; criterion names can hold markup, and it starts with an example that the tour scores.",
+  "description": "Adds <Criteria>, <Score>, <Assessment> with a <Verdict> card per product, <Recap>, and <Summary>, each edition's total beside facts such as its price: products and their editions marked out of 3 on numbered criteria and drawn as dots, so a mark reads without colour. The marks live in src/scorecard.tsx, a typed data file apart from the components, so template updates leave a talk's data alone and a mark or fact left out is a type error; criterion names can hold markup, it starts with an example that the tour scores, and a VS Code snippet starts a criterion's slide.",
   "depends_on": [
     "deck"
   ],
@@ -54,7 +54,7 @@
             "</Assessment>",
             "```",
             "",
-            "The criteria, the products with their editions and the marks live in `src/scorecard.tsx`, apart from the components: each criterion's slide and the recap read the same marks, and updates from the template change the components, not your data. A criterion's name there can hold markup, as `<Criterion name>` can: `<em>headless</em>` for a word in another language. A criterion, product or edition left without its marks there is a type error, and so is a `criterion` or `product` on a slide that the file does not name. An `<Assessment>` has a column for every product in it. The file starts with an example, which the tour's scorecard slides score: replace it with your own once the tour is gone.",
+            "The criteria, the products with their editions and the marks live in `src/scorecard.tsx`, apart from the components: each criterion's slide and the recap read the same marks, and updates from the template change the components, not your data. A criterion's name there can hold markup, as `<Criterion name>` can: `<em>headless</em>` for a word in another language. A criterion, product or edition left without its marks there is a type error, and so is a `criterion` or `product` on a slide that the file does not name. An `<Assessment>` has a column for every product in it. The file starts with an example, which the tour's scorecard slides score: replace it with your own once the tour is gone. In VS Code, typing `assessment` in a slide starts a criterion's slide.",
             "",
             "`<Summary />` closes the comparison: a row per edition with its total, then the facts the marks leave out, such as price, licence or hosting, from `FACT_COLUMNS` and `FACTS` in the same file, where an edition left without its facts is a type error too. It names each edition after its product, or after the product's `short` name when it has one: `short: \"dbt\"` gives dbt MetricFlow, and an edition that starts with it, such as dbt platform, keeps its own name."
           ],
@@ -225,6 +225,31 @@
           ]
         }
       ]
+    },
+    {
+      "op": "create_file",
+      "path": ".vscode/scorecard.code-snippets",
+      "content": [
+        "{",
+        "  \"Criterion slide\": {",
+        "    \"scope\": \"mdx\",",
+        "    \"prefix\": [\"assessment\", \"<Assessment\"],",
+        "    \"description\": \"One criterion's marks, a card per product with why\",",
+        "    \"body\": [",
+        "      \"## ${1:What the marks on this criterion show}\",",
+        "      \"\",",
+        "      \"<Assessment criterion={${2:1}}>\",",
+        "      \"\",",
+        "      \"<Verdict product=\\\"${3:acme}\\\">${4:Why it earns its mark.}</Verdict>\",",
+        "      \"\",",
+        "      \"<Verdict product=\\\"${5:globex}\\\">${6:Why it earns its mark.}</Verdict>\",",
+        "      \"\",",
+        "      \"</Assessment>\",",
+        "    ],",
+        "  },",
+        "}"
+      ],
+      "mode": 420
     },
     {
       "op": "create_file",
