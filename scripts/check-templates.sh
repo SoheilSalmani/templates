@@ -43,10 +43,10 @@ done
 
 # Each stack offers only its own stack skills, so only base can switch them
 # all on at once, and prove the stack skills patches commute with the rest.
-if out="$(check "$BASE" --answer stack_skills=dbt,lightdash,mastra,slides,terraform)"; then
-  printf 'ok    %-22s %s (%s)\n' base "--answer stack_skills=dbt,lightdash,mastra,slides,terraform" "$out"
+if out="$(check "$BASE" --answer stack_skills=dbt,lightdash,mastra,slides,sql,terraform)"; then
+  printf 'ok    %-22s %s (%s)\n' base "--answer stack_skills=dbt,lightdash,mastra,slides,sql,terraform" "$out"
 else
-  printf 'FAIL  %-22s %s\n%s\n' base "--answer stack_skills=dbt,lightdash,mastra,slides,terraform" "$out"
+  printf 'FAIL  %-22s %s\n%s\n' base "--answer stack_skills=dbt,lightdash,mastra,slides,sql,terraform" "$out"
   status=1
 fi
 
